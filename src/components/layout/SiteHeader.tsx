@@ -1,0 +1,47 @@
+import Link from "next/link";
+import { BookOpen, Layers, Library } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+import { Wordmark } from "@/components/brand/Logo";
+import { NavLink } from "./NavLink";
+import { LanguageToggle } from "./LanguageToggle";
+import { NotationToggle } from "./NotationToggle";
+import { ThemeToggle } from "./ThemeToggle";
+
+const iconProps = { className: "size-[18px]", strokeWidth: 1.6, "aria-hidden": true } as const;
+
+export async function SiteHeader() {
+  const t = await getTranslations("Header");
+
+  return (
+    <header className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b px-4 py-2.5 sm:px-8">
+      <Link href="/" aria-label={t("home")} className="text-foreground">
+        <Wordmark />
+      </Link>
+
+      <nav aria-label={t("nav")} className="flex flex-wrap items-center">
+        <NavLink href="/">
+          <Library {...iconProps} />
+          {t("library")}
+        </NavLink>
+        <NavLink href="/flashcards">
+          <Layers {...iconProps} />
+          {t("reading")}
+        </NavLink>
+        <NavLink href="/reference">
+          <BookOpen {...iconProps} />
+          {t("reference")}
+        </NavLink>
+      </nav>
+
+      <div className="ml-auto flex items-center gap-1">
+        <NotationToggle
+          label={t("notation")}
+          abc={t("notationAbc")}
+          solfege={t("notationSolfege")}
+        />
+        <LanguageToggle label={t("language")} />
+        <ThemeToggle label={t("toggleTheme")} />
+      </div>
+    </header>
+  );
+}

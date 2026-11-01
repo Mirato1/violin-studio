@@ -1,12 +1,11 @@
 import type { MidiFile } from "./types";
-import type { GameNote } from "@/types/game";
+import type { PlayableNote } from "@/types/score";
 import type { ViolinString } from "@/types/violin";
-import { findNoteByMidi, VIOLIN_NOTES, OPEN_MIDI } from "@/data/violinNotes";
+import { findNoteByMidi, VIOLIN_NOTES } from "@/data/violinNotes";
 import {
   pickBestCandidate,
   chooseStartingPosition,
   smoothPositions,
-  STRING_TO_LANE,
   type Candidate,
 } from "@/lib/violin/positionScoring";
 
@@ -131,7 +130,7 @@ export interface MappedSongTrack {
   name: string;
   noteCount: number;
   isBestGuess: boolean;
-  notes: GameNote[];
+  notes: PlayableNote[];
 }
 
 export interface MappedSong {
@@ -139,7 +138,7 @@ export interface MappedSong {
   bpm: number;
   ticksPerBeat: number;
   durationSec: number;
-  notes: GameNote[];
+  notes: PlayableNote[];
   tracks?: MappedSongTrack[];
 }
 
@@ -201,10 +200,10 @@ export function mapMidiToViolin(midi: MidiFile, title: string = "Untitled", trac
     if (clampedMidis[j] !== null) firstMidis.push(clampedMidis[j]!);
   }
 
-  // Map to GameNote with violin assignments using position-aware scoring
+  // Map to PlayableNote with violin assignments using position-aware scoring
   let lastString: string | undefined;
   let lastPosition = firstMidis.length > 0 ? chooseStartingPosition(firstMidis) : 1;
-  const notes: GameNote[] = [];
+  const notes: PlayableNote[] = [];
 
   for (let i = 0; i < rawNotes.length; i++) {
     const clamped = clampedMidis[i];
@@ -246,12 +245,8 @@ export function mapMidiToViolin(midi: MidiFile, title: string = "Untitled", trac
       noteName: best.name,
       string: best.string,
       finger: best.finger,
-      lane: STRING_TO_LANE[best.string],
       startTimeSec,
       durationSec: Math.max(0.05, endTimeSec - startTimeSec),
-      y: 0,
-      tailHeight: 0,
-      state: "upcoming",
       staffPosition: best.staffPosition,
       accidental: best.accidental,
       position: best.position === 1 ? undefined : best.position,

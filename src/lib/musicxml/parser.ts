@@ -1,12 +1,11 @@
 import { findNoteByMidi } from "@/data/violinNotes";
 import type { ViolinString } from "@/types/violin";
-import type { GameNote } from "@/types/game";
+import type { PlayableNote } from "@/types/score";
 import type { MappedSong } from "@/lib/midi/mapper";
 import {
   pickBestCandidate,
   chooseStartingPosition,
   smoothPositions,
-  STRING_TO_LANE,
 } from "@/lib/violin/positionScoring";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -261,7 +260,7 @@ export function parseMusicXmlToSong(
     lastPosition = 1;
   }
 
-  const notes: GameNote[] = [];
+  const notes: PlayableNote[] = [];
 
   for (let i = 0; i < rawNotes.length; i++) {
     const raw = rawNotes[i];
@@ -285,12 +284,8 @@ export function parseMusicXmlToSong(
         noteName: vNote.name,
         string: vNote.string,
         finger: finalFinger,
-        lane: STRING_TO_LANE[vNote.string],
         startTimeSec: raw.startTimeSec,
         durationSec: raw.durationSec,
-        y: 0,
-        tailHeight: 0,
-        state: "upcoming",
         staffPosition: vNote.staffPosition,
         accidental: vNote.accidental,
         position: vNote.position,
@@ -322,12 +317,8 @@ export function parseMusicXmlToSong(
           noteName: vNote.name,
           string: vNote.string,
           finger: vNote.finger,
-          lane: STRING_TO_LANE[vNote.string],
           startTimeSec: raw.startTimeSec,
           durationSec: raw.durationSec,
-          y: 0,
-          tailHeight: 0,
-          state: "upcoming",
           staffPosition: vNote.staffPosition,
           accidental: vNote.accidental,
           position: vNote.position,
@@ -344,12 +335,8 @@ export function parseMusicXmlToSong(
           noteName: best.name,
           string: best.string,
           finger: best.finger,
-          lane: STRING_TO_LANE[best.string],
           startTimeSec: raw.startTimeSec,
           durationSec: raw.durationSec,
-          y: 0,
-          tailHeight: 0,
-          state: "upcoming",
           staffPosition: best.staffPosition,
           accidental: best.accidental,
           position: best.position === 1 ? undefined : best.position,

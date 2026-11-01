@@ -21,8 +21,8 @@ export default function StringFilter({ selected, onSelect }: StringFilterProps) 
         className={cn(
           "rounded-md border px-3 py-1.5 text-sm font-semibold transition-all",
           selected === "all"
-            ? "border-gold/40 bg-primary text-primary-foreground gold-glow"
-            : "border-transparent bg-secondary text-secondary-foreground hover:border-gold/20 hover:bg-accent"
+            ? "border-primary bg-primary text-primary-foreground"
+            : "border-transparent bg-secondary text-secondary-foreground hover:bg-accent"
         )}
       >
         All
@@ -35,7 +35,7 @@ export default function StringFilter({ selected, onSelect }: StringFilterProps) 
             "rounded-md border px-3 py-1.5 text-sm font-semibold transition-all",
             selected === s
               ? "border-current/30 text-white"
-              : "border-transparent bg-secondary text-secondary-foreground hover:border-gold/20 hover:bg-accent"
+              : "border-transparent bg-secondary text-secondary-foreground hover:bg-accent"
           )}
           style={selected === s ? { backgroundColor: STRING_COLORS[s].fill } : undefined}
         >

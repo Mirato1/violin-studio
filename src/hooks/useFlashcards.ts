@@ -10,6 +10,31 @@ interface ProgressMap {
   [noteId: string]: FlashcardProgress;
 }
 
+/** Due cards first (oldest review first), then new cards, then the soonest due. */
+function pickNextNote(progressMap: ProgressMap): ViolinNote {
+  const now = new Date();
+
+  const dueNotes = VIOLIN_NOTES.filter((n) => {
+    const p = progressMap[n.id];
+    return p && p.sm2.nextReviewDate <= now;
+  }).sort((a, b) => {
+    const dateA = progressMap[a.id]?.sm2.lastReviewDate?.getTime() ?? 0;
+    const dateB = progressMap[b.id]?.sm2.lastReviewDate?.getTime() ?? 0;
+    return dateA - dateB;
+  });
+  if (dueNotes.length > 0) return dueNotes[0];
+
+  const newNote = VIOLIN_NOTES.find((n) => !progressMap[n.id]);
+  if (newNote) return newNote;
+
+  const soonest = VIOLIN_NOTES.filter((n) => progressMap[n.id]).sort(
+    (a, b) =>
+      progressMap[a.id]!.sm2.nextReviewDate.getTime() -
+      progressMap[b.id]!.sm2.nextReviewDate.getTime()
+  );
+  return soonest[0] ?? VIOLIN_NOTES[0];
+}
+
 export function useFlashcards() {
   const [progressMap, setProgressMap] = useState<ProgressMap>({});
   const [currentNote, setCurrentNote] = useState<ViolinNote | null>(null);
@@ -39,58 +64,14 @@ export function useFlashcards() {
           };
         }
         setProgressMap(map);
+        setCurrentNote(pickNextNote(map));
         setLoading(false);
       })
       .catch(() => {
+        setCurrentNote(pickNextNote({}));
         setLoading(false);
       });
   }, []);
-
-  // Select next card
-  const selectNext = useCallback(() => {
-    const now = new Date();
-
-    // Priority 1: Cards due for review
-    const dueNotes = VIOLIN_NOTES.filter((n) => {
-      const p = progressMap[n.id];
-      return p && p.sm2.nextReviewDate <= now;
-    }).sort((a, b) => {
-      const pa = progressMap[a.id];
-      const pb = progressMap[b.id];
-      const dateA = pa?.sm2.lastReviewDate?.getTime() ?? 0;
-      const dateB = pb?.sm2.lastReviewDate?.getTime() ?? 0;
-      return dateA - dateB; // oldest first
-    });
-
-    if (dueNotes.length > 0) {
-      setCurrentNote(dueNotes[0]);
-      return;
-    }
-
-    // Priority 2: New cards (no progress yet)
-    const newNotes = VIOLIN_NOTES.filter((n) => !progressMap[n.id]);
-    if (newNotes.length > 0) {
-      setCurrentNote(newNotes[0]);
-      return;
-    }
-
-    // Priority 3: Card with closest review date
-    const allWithProgress = VIOLIN_NOTES.filter((n) => progressMap[n.id])
-      .sort((a, b) => {
-        const pa = progressMap[a.id]!;
-        const pb = progressMap[b.id]!;
-        return pa.sm2.nextReviewDate.getTime() - pb.sm2.nextReviewDate.getTime();
-      });
-
-    setCurrentNote(allWithProgress[0] ?? VIOLIN_NOTES[0]);
-  }, [progressMap]);
-
-  // Select first card when loaded
-  useEffect(() => {
-    if (!loading) {
-      selectNext();
-    }
-  }, [loading, selectNext]);
 
   // Grade current card
   const grade = useCallback(
@@ -112,7 +93,8 @@ export function useFlashcards() {
         correctReviews,
       };
 
-      setProgressMap((m) => ({ ...m, [currentNote.id]: newProgress }));
+      const nextMap = { ...progressMap, [currentNote.id]: newProgress };
+      setProgressMap(nextMap);
 
       // Sync to API (best-effort)
       fetch("/api/flashcards", {
@@ -131,9 +113,9 @@ export function useFlashcards() {
       }).catch(() => {});
 
       // Select next card after a short delay
-      setTimeout(() => selectNext(), 100);
+      setTimeout(() => setCurrentNote(pickNextNote(nextMap)), 100);
     },
-    [currentNote, progressMap, selectNext]
+    [currentNote, progressMap]
   );
 
   // Compute stats

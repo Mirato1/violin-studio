@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { useTranslations } from "next-intl";
 import type { ViolinString } from "@/types/violin";
 import { VIOLIN_NOTES } from "@/data/violinNotes";
 import { VIOLIN_SCALES } from "@/data/scales";
@@ -27,6 +28,7 @@ export default function ReferencePage() {
   const [selectedPosition, setSelectedPosition] = useState<PositionNumber>(1);
   const [selectedScaleId, setSelectedScaleId] = useState<string | null>(null);
   const { notation } = useNotation();
+  const t = useTranslations("Reference");
 
   const selectedScale = VIOLIN_SCALES.find((s) => s.id === selectedScaleId) ?? null;
 
@@ -54,13 +56,10 @@ export default function ReferencePage() {
       : VIOLIN_NOTES.filter((n) => n.string === selectedString);
 
   return (
-    <div className="mx-auto max-w-5xl flex flex-col gap-6 px-4 py-8">
-      <div className="animate-fade-in-up">
-        <h1 className="gold-gradient-text text-3xl font-bold tracking-tight">Repertoire</h1>
-        <div className="gold-divider mt-2 w-24" />
-        <p className="mt-2 text-muted-foreground">
-          All notes organized by string, position, and finger number.
-        </p>
+    <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-10 sm:px-8">
+      <div>
+        <h1 className="font-serif text-5xl tracking-tight">{t("title")}</h1>
+        <p className="mt-2 text-muted-foreground">{t("description")}</p>
       </div>
 
       <StringFilter selected={selectedString} onSelect={setSelectedString} />
@@ -76,8 +75,8 @@ export default function ReferencePage() {
               className={cn(
                 "rounded-md border px-3 py-1.5 text-sm font-semibold transition-all",
                 selectedPosition === pos.value
-                  ? "border-gold/40 bg-primary text-primary-foreground gold-glow"
-                  : "border-transparent bg-secondary text-secondary-foreground hover:border-gold/20 hover:bg-accent"
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-transparent bg-secondary text-secondary-foreground hover:bg-accent"
               )}
             >
               {pos.label}
@@ -97,8 +96,7 @@ export default function ReferencePage() {
 
       {/* Scales section */}
       <div>
-        <h2 className="gold-text text-xl font-bold tracking-tight">Scales</h2>
-        <div className="gold-divider mt-1 w-16" />
+        <h2 className="font-serif text-3xl">Scales</h2>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -107,8 +105,8 @@ export default function ReferencePage() {
           className={cn(
             "rounded-md border px-3 py-1.5 text-sm font-semibold transition-all",
             !selectedScaleId
-              ? "border-gold/40 bg-primary text-primary-foreground gold-glow"
-              : "border-transparent bg-secondary text-secondary-foreground hover:border-gold/20 hover:bg-accent"
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-transparent bg-secondary text-secondary-foreground hover:bg-accent"
           )}
         >
           None
@@ -120,8 +118,8 @@ export default function ReferencePage() {
             className={cn(
               "rounded-md border px-3 py-1.5 text-sm font-semibold transition-all",
               selectedScaleId === scale.id
-                ? "border-gold/40 bg-primary text-primary-foreground gold-glow"
-                : "border-transparent bg-secondary text-secondary-foreground hover:border-gold/20 hover:bg-accent"
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-transparent bg-secondary text-secondary-foreground hover:bg-accent"
             )}
           >
             {toNotation(scale.key, notation)} {scale.name.split(" ").slice(1).join(" ")}
@@ -130,7 +128,7 @@ export default function ReferencePage() {
       </div>
 
       {selectedScale && scaleNotes.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-gold/20 bg-card p-4">
+        <div className="overflow-x-auto rounded-lg border border-border bg-card p-4">
           <div className="flex items-end justify-center gap-4">
             {scaleNotes.map((note, i) => (
               <div key={note.id + i} className="flex flex-col items-center gap-1">
@@ -155,8 +153,7 @@ export default function ReferencePage() {
 
       {/* All notes grid */}
       <div>
-        <h2 className="gold-text text-xl font-bold tracking-tight">Notes</h2>
-        <div className="gold-divider mt-1 w-16" />
+        <h2 className="font-serif text-3xl">Notes</h2>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">

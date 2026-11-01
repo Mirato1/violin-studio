@@ -1,41 +1,49 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Fira_Code } from "next/font/google";
+import { Instrument_Sans, Instrument_Serif, JetBrains_Mono } from "next/font/google";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
 import "./globals.css";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
+import { SiteHeader } from "@/components/layout/SiteHeader";
+import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { NotationProvider } from "@/contexts/NotationContext";
 
-const cormorant = Cormorant_Garamond({
-  variable: "--font-cormorant",
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-instrument-serif",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
+  weight: "400",
 });
 
-const firaCode = Fira_Code({
-  variable: "--font-mono",
+const instrumentSans = Instrument_Sans({
+  variable: "--font-instrument-sans",
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "Violin Studio",
-  description: "Learn violin notes, practice with Guitar Hero mode, and master sight-reading",
-};
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
+  subsets: ["latin"],
+});
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("Metadata");
+  return { title: "Violin Studio", description: t("description") };
+}
+
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const locale = await getLocale();
+
   return (
-    <html lang="en" className="dark">
+    <html lang={locale} suppressHydrationWarning>
       <body
-        className={`${cormorant.variable} ${firaCode.variable} min-h-screen flex flex-col antialiased`}
+        className={`${instrumentSerif.variable} ${instrumentSans.variable} ${jetbrainsMono.variable} flex min-h-screen flex-col antialiased`}
       >
-        <NotationProvider>
-          <Navbar />
-          <main className="flex-1">{children}</main>
-          <Footer />
-        </NotationProvider>
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+          <NextIntlClientProvider>
+            <NotationProvider>
+              <SiteHeader />
+              <main className="flex-1">{children}</main>
+            </NotationProvider>
+          </NextIntlClientProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

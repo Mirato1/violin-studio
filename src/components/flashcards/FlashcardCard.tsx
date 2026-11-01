@@ -39,7 +39,7 @@ export default function FlashcardCard({ note, onGrade }: FlashcardCardProps) {
           Show Answer
         </Button>
       ) : (
-        <div className="flex flex-col items-center gap-3 animate-fade-in-up">
+        <div className="flex flex-col items-center gap-3">
           <div className="text-center">
             <div className="text-3xl font-bold">{toNotation(note.displayName, notation)}{note.name.slice(-1)}</div>
             <div className="text-sm font-semibold" style={{ color: color.fill }}>

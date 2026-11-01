@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import {
   type NotationMode,
@@ -18,20 +18,26 @@ const NotationContext = createContext<NotationContextValue>({
   toggleNotation: () => {},
 });
 
-export function NotationProvider({ children }: { children: ReactNode }) {
-  const [notation, setNotation] = useState<NotationMode>("abc");
+const listeners = new Set<() => void>();
 
-  useEffect(() => {
-    setNotation(loadNotationPreference());
-  }, []);
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("storage", listener);
+  };
+}
+
+const getServerSnapshot = (): NotationMode => "abc";
+
+export function NotationProvider({ children }: { children: ReactNode }) {
+  const notation = useSyncExternalStore(subscribe, loadNotationPreference, getServerSnapshot);
 
   const toggleNotation = useCallback(() => {
-    setNotation((prev) => {
-      const next = prev === "abc" ? "solfege" : "abc";
-      saveNotationPreference(next);
-      return next;
-    });
-  }, []);
+    saveNotationPreference(notation === "abc" ? "solfege" : "abc");
+    listeners.forEach((notify) => notify());
+  }, [notation]);
 
   return (
     <NotationContext.Provider value={{ notation, toggleNotation }}>

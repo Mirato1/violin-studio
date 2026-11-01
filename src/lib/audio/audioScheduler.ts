@@ -1,5 +1,5 @@
 import * as Tone from "tone";
-import type { GameNote } from "@/types/game";
+import type { PlayableNote } from "@/types/score";
 
 /**
  * Schedule all notes on Tone.Transport for synced audio playback.
@@ -7,7 +7,7 @@ import type { GameNote } from "@/types/game";
  */
 export function scheduleNotes(
   synth: Tone.PolySynth,
-  notes: GameNote[],
+  notes: PlayableNote[],
   speed: number,
   leadInSec = 0
 ) {

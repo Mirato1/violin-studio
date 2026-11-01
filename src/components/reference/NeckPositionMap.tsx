@@ -47,7 +47,7 @@ export default function NeckPositionMap({ selectedPosition }: NeckPositionMapPro
   const zoneW = (selectedZone.end - selectedZone.start) * neckLen;
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-gold/20">
+    <div className="overflow-x-auto rounded-lg border border-border">
       <svg
         viewBox={`0 0 ${svgW} ${svgH}`}
         className="h-auto w-full min-w-[480px]"

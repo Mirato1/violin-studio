@@ -2,7 +2,7 @@
 
 import { useRef, useCallback, useEffect, useMemo } from "react";
 import * as Tone from "tone";
-import type { GameNote } from "@/types/game";
+import type { PlayableNote } from "@/types/score";
 import {
   createViolinSynth,
   disposeViolinSynth,
@@ -21,7 +21,7 @@ export function useAudioEngine() {
     initializedRef.current = true;
   }, []);
 
-  const schedule = useCallback((notes: GameNote[], speed: number, leadInSec = 0) => {
+  const schedule = useCallback((notes: PlayableNote[], speed: number, leadInSec = 0) => {
     if (!engineRef.current) return;
     scheduleNotes(engineRef.current.synth, notes, speed, leadInSec);
   }, []);

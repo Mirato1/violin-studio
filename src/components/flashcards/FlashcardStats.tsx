@@ -14,7 +14,7 @@ const stats = [
   { key: "total", icon: Target, color: "" },
   { key: "mastered", icon: Trophy, color: "text-green-500" },
   { key: "due", icon: Clock, color: "text-amber-500" },
-  { key: "accuracy", icon: Percent, color: "gold-text" },
+  { key: "accuracy", icon: Percent, color: "text-annotation" },
 ] as const;
 
 export default function FlashcardStats({

@@ -85,7 +85,7 @@ export default function FingerboardChart({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-gold/20">
+    <div className="overflow-x-auto rounded-lg border border-border">
       {/* String headers */}
       <div
         className="grid items-end gap-0 border-b border-amber-200/15 bg-card py-3"

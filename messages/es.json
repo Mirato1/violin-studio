@@ -1,0 +1,32 @@
+{
+  "Metadata": {
+    "description": "Partituras de violín para practicar: digitación sugerida, anotaciones y lectura a primera vista."
+  },
+  "Header": {
+    "home": "Violin Studio, inicio",
+    "nav": "Principal",
+    "library": "Biblioteca",
+    "reading": "Lectura",
+    "reference": "Referencia",
+    "language": "Idioma",
+    "toggleTheme": "Cambiar entre tema claro y oscuro",
+    "notation": "Nombres de las notas",
+    "notationAbc": "ABC",
+    "notationSolfege": "Do Re Mi"
+  },
+  "Home": {
+    "title": "Biblioteca",
+    "emptyTitle": "Todavía no hay partituras",
+    "emptyBody": "Pronto vas a poder importar MusicXML o MIDI y abrir obras de dominio público para anotarlas y practicarlas.",
+    "practiceReading": "Practicar lectura",
+    "openReference": "Ver referencia de notas"
+  },
+  "Flashcards": {
+    "title": "Lectura a primera vista",
+    "description": "Leé notas en el pentagrama. Las que te cuestan aparecen más seguido."
+  },
+  "Reference": {
+    "title": "Referencia",
+    "description": "Todas las notas por cuerda, posición y dedo."
+  }
+}

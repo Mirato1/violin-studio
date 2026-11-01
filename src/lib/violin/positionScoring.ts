@@ -1,5 +1,5 @@
 import type { ViolinString } from "@/types/violin";
-import type { GameNote } from "@/types/game";
+import type { PlayableNote } from "@/types/score";
 import { OPEN_MIDI, deriveNoteOnString } from "@/data/violinNotes";
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -7,7 +7,6 @@ import { OPEN_MIDI, deriveNoteOnString } from "@/data/violinNotes";
 export const ALL_STRINGS: ViolinString[] = ["G", "D", "A", "E"];
 export const POSITION_BASE: Record<number, number> = { 1: 2, 2: 4, 3: 5, 4: 7 };
 export const STRING_IDX: Record<string, number> = { G: 0, D: 1, A: 2, E: 3 };
-export const STRING_TO_LANE: Record<string, number> = { G: 0, D: 1, A: 2, E: 3 };
 
 /** Finger deltas from position base semitone */
 export const FINGER_DELTAS = [
@@ -151,6 +150,7 @@ export function bestFingerInPosition(midi: number, position: number): number {
  * Analyze the first N notes to determine the best starting position.
  * Picks the position where the most notes can be played with comfortable fingers.
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept for the planned look-ahead heuristic
 export function chooseStartingPosition(_midis: number[]): number {
   // For now, always start in 1st position.
   // Higher positions are only used on the E string (determined per-note).
@@ -226,7 +226,7 @@ export function pickBestCandidate(
  * and reassign to the majority position if this note is in the minority.
  * This eliminates rapid alternation (3rd-1st-3rd-1st → all 3rd).
  */
-export function smoothPositions(notes: GameNote[]): void {
+export function smoothPositions(notes: PlayableNote[]): void {
   if (notes.length < 3) return;
 
   const HALF_WINDOW = 8; // look 8 notes before + 8 after = 17-note window
@@ -282,7 +282,6 @@ export function smoothPositions(notes: GameNote[]): void {
 
       notes[i].string = best.string;
       notes[i].finger = best.finger;
-      notes[i].lane = STRING_TO_LANE[best.string];
       notes[i].noteName = best.name;
       notes[i].staffPosition = best.staffPosition;
       notes[i].accidental = best.accidental;

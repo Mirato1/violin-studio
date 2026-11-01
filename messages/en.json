@@ -1,0 +1,32 @@
+{
+  "Metadata": {
+    "description": "Violin sheet music to practise with: suggested fingerings, annotations and sight-reading."
+  },
+  "Header": {
+    "home": "Violin Studio, home",
+    "nav": "Main",
+    "library": "Library",
+    "reading": "Reading",
+    "reference": "Reference",
+    "language": "Language",
+    "toggleTheme": "Switch between light and dark theme",
+    "notation": "Note names",
+    "notationAbc": "ABC",
+    "notationSolfege": "Do Re Mi"
+  },
+  "Home": {
+    "title": "Library",
+    "emptyTitle": "No scores yet",
+    "emptyBody": "Soon you’ll be able to import MusicXML or MIDI and open public-domain works to annotate and practise.",
+    "practiceReading": "Practise reading",
+    "openReference": "Open note reference"
+  },
+  "Flashcards": {
+    "title": "Sight reading",
+    "description": "Read notes on the staff. The ones you struggle with come back more often."
+  },
+  "Reference": {
+    "title": "Reference",
+    "description": "Every note by string, position and finger."
+  }
+}
