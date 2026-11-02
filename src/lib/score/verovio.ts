@@ -3,6 +3,7 @@
  * downloaded the first time a score is opened.
  */
 import type { VerovioToolkit } from "verovio/esm";
+import type { TimeMapEntry } from "verovio";
 
 let toolkitPromise: Promise<VerovioToolkit> | null = null;
 
@@ -25,8 +26,14 @@ export interface RenderOptions {
   scale: number;
 }
 
-/** Engrave MusicXML into one SVG string per page. */
-export async function renderScore(musicxml: string, { width, scale }: RenderOptions): Promise<string[]> {
+export interface Engraving {
+  pages: string[];
+  /** Note on/off and measure starts in quarter notes, for playback. */
+  timemap: TimeMapEntry[];
+}
+
+/** Engrave MusicXML into one SVG string per page, plus its timemap. */
+export async function renderScore(musicxml: string, { width, scale }: RenderOptions): Promise<Engraving> {
   const tk = await getToolkit();
   tk.setOptions({
     pageWidth: Math.max(500, Math.round((width * 100) / scale)),
@@ -48,5 +55,5 @@ export async function renderScore(musicxml: string, { width, scale }: RenderOpti
   const pages: string[] = [];
   const count = tk.getPageCount();
   for (let page = 1; page <= count; page++) pages.push(tk.renderToSVG(page));
-  return pages;
+  return { pages, timemap: tk.renderToTimemap({ includeMeasures: true }) };
 }

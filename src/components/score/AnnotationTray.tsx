@@ -38,7 +38,7 @@ const TOOLS: { id: Tool; icon: ReactNode }[] = [
   { id: "eraser", icon: <Eraser className={iconClass} strokeWidth={1.6} aria-hidden="true" /> },
 ];
 
-/** The music-stand ledge: annotation tools, undo/redo and save state. */
+/** Annotation tools, undo/redo and save state (lives in the music-stand ledge). */
 export function AnnotationTray({
   tool,
   onTool,
@@ -59,11 +59,7 @@ export function AnnotationTray({
   const t = useTranslations("Annotate");
 
   return (
-    <div
-      role="region"
-      aria-label={t("tray")}
-      className="sticky bottom-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-1 border-t bg-tray px-2 py-1.5 sm:px-6"
-    >
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
       <div role="toolbar" aria-label={t("tools")} className="flex flex-wrap items-center gap-0.5">
         {TOOLS.map(({ id, icon }) => (
           <button

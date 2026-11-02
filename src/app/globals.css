@@ -154,6 +154,14 @@
   color: var(--annotation);
   fill: var(--annotation);
 }
+/* Practice: the note being played, and choosing bars to loop. */
+.score-pages g.note.is-playing {
+  color: var(--annotation);
+  fill: var(--annotation);
+}
+.score-loop .score-pages {
+  cursor: pointer;
+}
 /* Picking a note with the finger / bow / text tools. */
 .score-pick .score-pages g.note {
   cursor: pointer;

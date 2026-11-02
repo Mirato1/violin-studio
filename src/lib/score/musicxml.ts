@@ -119,6 +119,17 @@ export function stampIds(xml: string): string {
   return serialize(doc);
 }
 
+/** MIDI pitch of every pitched note, by the id written by `stampIds`. */
+export function noteMidis(xml: string): Map<string, number> {
+  const doc = parse(xml);
+  const out = new Map<string, number>();
+  for (const note of Array.from(doc.querySelectorAll("part note[id]"))) {
+    const midi = midiOf(note);
+    if (midi != null) out.set(note.getAttribute("id")!, midi);
+  }
+  return out;
+}
+
 const BOW_TAG = { down: "down-bow", up: "up-bow" } as const;
 
 /** Write the user's fingerings and bowings into the score; they replace whatever the file had. */

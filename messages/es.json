@@ -109,5 +109,31 @@
       "saved": "Guardado",
       "error": "No se pudo guardar"
     }
+  },
+  "Practice": {
+    "modes": "Modo de la repisa",
+    "mode": {
+      "annotate": "Anotar",
+      "practice": "Practicar"
+    },
+    "play": "Reproducir",
+    "pause": "Pausar",
+    "stop": "Detener",
+    "tempo": "Tempo en negras por minuto",
+    "trainer": "Subir tempo",
+    "trainerHint": "Sube {step} BPM en cada vuelta del bucle, hasta {target}",
+    "trainerTarget": "Tempo objetivo",
+    "loopHint": "Tocá un compás para repetirlo; otro para extender el bucle.",
+    "clearLoop": "Quitar bucle",
+    "metronome": "Metrónomo",
+    "reference": "Violín guía",
+    "intonation": "Afinación",
+    "listening": "Escuchando…",
+    "accuracy": "{percent} % afinado · {total} notas",
+    "micError": {
+      "unsupported": "El micrófono necesita HTTPS (o localhost) y un navegador compatible.",
+      "denied": "Permiso de micrófono denegado.",
+      "failed": "No se pudo abrir el micrófono."
+    }
   }
 }

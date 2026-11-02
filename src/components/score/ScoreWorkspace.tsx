@@ -7,12 +7,18 @@ import { useLocale, useTranslations } from "next-intl";
 import { LibraryList } from "@/components/library/LibraryList";
 import { ImportScoreButton } from "@/components/library/ImportScoreButton";
 import { useAnnotations } from "@/hooks/useAnnotations";
+import { usePractice, type LoopRange } from "@/hooks/usePractice";
+import { useNotation } from "@/contexts/NotationContext";
+import { toNotationFull } from "@/lib/notation";
+import { buildTimeline, type Timeline, type TimelineNote } from "@/lib/practice/timeline";
+import type { TimeMapEntry } from "verovio";
 import type { AnnotationDoc, NoteMarks } from "@/lib/annotations/types";
 import type { LibraryItem, OpenScore } from "@/lib/scores/library";
 import {
   addSuggestedFingerings,
   applyNoteMarks,
   extractPart,
+  noteMidis,
   readMetadata,
   readScoreFile,
   stampIds,
@@ -22,11 +28,17 @@ import { keyName } from "@/lib/score/keys";
 import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils";
 import { AnnotationTray, type Tool } from "./AnnotationTray";
+import { PracticeControls } from "./PracticeControls";
 import { InkLayer } from "./InkLayer";
 import { MarginNotes } from "./MarginNotes";
 import { FingerPopover, TextPopover } from "./NotePopover";
 import { ScoreViewer } from "./ScoreViewer";
-import { measureLayout, nearestNote, type ScoreLayout } from "./layout";
+import { measureAt, measureLayout, nearestNote, type ScoreLayout } from "./layout";
+
+const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const midiName = (midi: number) => `${NOTE_NAMES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`;
+/** Cents beyond which a note is flagged as out of tune. */
+const IN_TUNE_CENTS = 10;
 
 const MIN_SCALE = 35;
 const MAX_SCALE = 90;
@@ -87,6 +99,13 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
   const [tool, setTool] = useState<Tool>("select");
   const [popover, setPopover] = useState<Popover>(null);
   const [layout, setLayout] = useState<(ScoreLayout & { width: number }) | null>(null);
+  const [mode, setMode] = useState<"annotate" | "practice">("annotate");
+  const [timeline, setTimeline] = useState<Timeline | null>(null);
+  const tp = useTranslations("Practice");
+  const { notation } = useNotation();
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const layoutRef = useRef<ScoreLayout | null>(null);
+  const cursorRef = useRef<HTMLSpanElement | null>(null);
 
   const annotations = useAnnotations(score.id);
   const { doc, update, undo, redo } = annotations;
@@ -129,11 +148,77 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
     decorationRef.current = { suggested: engraving?.suggested ?? new Set(), marks: doc.notes };
   }, [engraving, doc.notes]);
 
-  const onRendered = useCallback((container: HTMLDivElement) => {
+  const midis = useMemo(() => (current ? noteMidis(current.xml) : new Map<string, number>()), [current]);
+  const midisRef = useRef(midis);
+  useEffect(() => {
+    midisRef.current = midis;
+  }, [midis]);
+
+  const onRendered = useCallback((container: HTMLDivElement, timemap: TimeMapEntry[]) => {
     const { suggested, marks } = decorationRef.current;
     decorate(container, suggested, marks);
-    setLayout({ ...measureLayout(container), width: container.clientWidth });
+    const measured = measureLayout(container);
+    containerRef.current = container;
+    layoutRef.current = measured;
+    setLayout({ ...measured, width: container.clientWidth });
+    setTimeline(buildTimeline(timemap, midisRef.current));
   }, []);
+
+  // Playback cursor: touches the DOM directly every frame instead of re-rendering React.
+  const playingIds = useRef<string[]>([]);
+  const lastMeasure = useRef<string | null>(null);
+  const onFrame = useCallback((q: number, active: TimelineNote[]) => {
+    const container = containerRef.current;
+    const lay = layoutRef.current;
+    if (!container) return;
+    for (const id of playingIds.current) container.querySelector(`[id="${id}"]`)?.classList.remove("is-playing");
+    playingIds.current = active.map((n) => n.id);
+    for (const id of playingIds.current) container.querySelector(`[id="${id}"]`)?.classList.add("is-playing");
+
+    const cursor = cursorRef.current;
+    const first = active[0];
+    const head = first && lay?.notes.get(first.id);
+    const staff = first && lay?.staves.get(first.measureId);
+    if (!cursor) return;
+    if (q < 0 || !head || !staff) {
+      cursor.style.opacity = "0";
+      return;
+    }
+    cursor.style.opacity = "1";
+    cursor.style.transform = `translate(${head.x + head.w / 2 - 1}px, ${staff.y - staff.h * 0.6}px)`;
+    cursor.style.height = `${staff.h * 2.2}px`;
+    if (first.measureId !== lastMeasure.current) {
+      lastMeasure.current = first.measureId;
+      const r = cursor.getBoundingClientRect();
+      if (r.top < 80 || r.bottom > window.innerHeight - 140) {
+        container.querySelector(`[id="${first.measureId}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+      }
+    }
+  }, []);
+
+  const beat = useMemo(() => {
+    const beatType = Number(current?.meta.time?.split("/")[1]);
+    return beatType > 0 ? 4 / beatType : 1;
+  }, [current]);
+  const practice = usePractice(timeline, beat, onFrame);
+  const { pause: pausePractice } = practice;
+
+  const measureIndex = useMemo(
+    () => new Map((timeline?.measures ?? []).map((m, i) => [m.id, i])),
+    [timeline]
+  );
+  const loopLabel = (range: LoopRange | null) => {
+    if (!range || !timeline || !layout) return null;
+    const lo = Math.min(range.from, range.to);
+    const hi = Math.max(range.from, range.to);
+    const na = layout.measureNumbers.get(timeline.measures[lo]?.id ?? "") || String(lo + 1);
+    const nb = layout.measureNumbers.get(timeline.measures[hi]?.id ?? "") || String(hi + 1);
+    return ta("bar", { n: na === nb ? na : `${na}–${nb}` });
+  };
+  const intonationEntries = Object.entries(practice.intonation);
+  const accuracy = intonationEntries.length
+    ? { inTune: intonationEntries.filter(([, c]) => Math.abs(c) <= IN_TUNE_CENTS).length, total: intonationEntries.length }
+    : null;
 
   // Undo / redo / escape, unless the user is typing.
   useEffect(() => {
@@ -159,6 +244,15 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
   const pickingNotes = tool === "finger" || tool === "bow" || tool === "text";
 
   function onScoreClick(e: MouseEvent<HTMLDivElement>) {
+    if (mode === "practice" && layout) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const measureId = measureAt(layout, e.clientX - rect.left, e.clientY - rect.top);
+      const i = measureId != null ? measureIndex.get(measureId) : undefined;
+      if (i == null) return;
+      const loop = practice.loop;
+      practice.setLoop(!loop || loop.from !== loop.to ? { from: i, to: i } : { from: loop.from, to: i });
+      return;
+    }
     if (!pickingNotes || !layout) return;
     if ((e.target as HTMLElement).closest("[role='dialog'], form")) return;
     const rect = e.currentTarget.getBoundingClientRect();
@@ -179,6 +273,13 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
   function chooseTool(next: Tool) {
     setTool(next);
     setPopover(null);
+  }
+
+  function chooseMode(next: "annotate" | "practice") {
+    setMode(next);
+    setPopover(null);
+    if (next === "practice") setTool("select");
+    else pausePractice();
   }
 
   const meta = current?.meta;
@@ -353,7 +454,10 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
                   {t("error")}
                 </p>
               ) : engraving && annotations.ready ? (
-                <div onClick={onScoreClick} className={cn(pickingNotes && "score-pick")}>
+                <div
+                  onClick={onScoreClick}
+                  className={cn(mode === "annotate" && pickingNotes && "score-pick", mode === "practice" && "score-loop")}
+                >
                   <ScoreViewer
                     xml={engraving.xml}
                     scale={scale}
@@ -363,10 +467,45 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
                   >
                     {layout && (
                       <>
+                        {practice.loop &&
+                          timeline?.measures
+                            .slice(Math.min(practice.loop.from, practice.loop.to), Math.max(practice.loop.from, practice.loop.to) + 1)
+                            .map((m) => {
+                              const staff = layout.staves.get(m.id);
+                              if (!staff) return null;
+                              return (
+                                <span
+                                  key={m.id}
+                                  aria-hidden="true"
+                                  className="pointer-events-none absolute bg-annotation-soft"
+                                  style={{ left: staff.x, top: staff.y - staff.h * 1.1, width: staff.w, height: staff.h * 3.2 }}
+                                />
+                              );
+                            })}
+                        <span
+                          ref={cursorRef}
+                          aria-hidden="true"
+                          className="pointer-events-none absolute top-0 left-0 w-0.5 rounded-full bg-annotation opacity-0 transition-transform duration-75"
+                        />
+                        {intonationEntries.map(([noteId, cents]) => {
+                          if (Math.abs(cents) <= IN_TUNE_CENTS) return null;
+                          const box = layout.notes.get(noteId);
+                          const staff = box && layout.staves.get(layout.noteMeasure.get(noteId) ?? "");
+                          if (!box || !staff) return null;
+                          return (
+                            <span
+                              key={noteId}
+                              className="pointer-events-none absolute -translate-x-1/2 font-mono text-[10px] whitespace-nowrap text-warn"
+                              style={{ left: box.x + box.w / 2, top: staff.y + staff.h * 1.9 }}
+                            >
+                              {cents > 0 ? `▲ +${cents}` : `▼ −${Math.abs(cents)}`}
+                            </span>
+                          );
+                        })}
                         <InkLayer
                           layout={layout}
                           strokes={doc.ink}
-                          tool={tool === "pencil" || tool === "highlighter" || tool === "eraser" ? tool : null}
+                          tool={mode === "annotate" && (tool === "pencil" || tool === "highlighter" || tool === "eraser") ? tool : null}
                           onAdd={(stroke) => update((d) => ({ ...d, ink: [...d.ink, stroke] }))}
                           onErase={(id) => update((d) => ({ ...d, ink: d.ink.filter((s) => s.id !== id) }))}
                           newId={newId}
@@ -457,17 +596,67 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
           </div>
         </div>
 
-        <AnnotationTray
-          tool={tool}
-          onTool={chooseTool}
-          onUndo={undo}
-          onRedo={redo}
-          canUndo={annotations.canUndo}
-          canRedo={annotations.canRedo}
-          status={annotations.status}
-        />
+        <div
+          role="region"
+          aria-label={ta("tray")}
+          className="sticky bottom-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-1 border-t bg-tray px-2 py-1.5 sm:px-6"
+        >
+          <div role="tablist" aria-label={tp("modes")} className="flex rounded-full border p-0.5">
+            {(["annotate", "practice"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="tab"
+                aria-selected={mode === m}
+                onClick={() => chooseMode(m)}
+                className={cn(
+                  "h-9 rounded-full px-3.5 text-[13px] whitespace-nowrap transition-colors",
+                  mode === m ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {tp(`mode.${m}`)}
+              </button>
+            ))}
+          </div>
+          {mode === "annotate" ? (
+            <AnnotationTray
+              tool={tool}
+              onTool={chooseTool}
+              onUndo={undo}
+              onRedo={redo}
+              canUndo={annotations.canUndo}
+              canRedo={annotations.canRedo}
+              status={annotations.status}
+            />
+          ) : (
+            <PracticeControls
+              playing={practice.playing}
+              onPlay={() => void practice.play()}
+              onPause={practice.pause}
+              onStop={practice.stop}
+              bpm={practice.bpm}
+              onBpm={practice.setBpm}
+              trainer={practice.trainer}
+              onTrainer={practice.setTrainer}
+              repetitions={practice.repetitions}
+              loop={practice.loop}
+              loopLabel={loopLabel(practice.loop)}
+              onClearLoop={() => practice.setLoop(null)}
+              metronome={practice.metronome}
+              onMetronome={practice.setMetronome}
+              reference={practice.reference}
+              onReference={practice.setReference}
+              listening={practice.listening}
+              onListen={() => void practice.toggleListening()}
+              micError={practice.micError}
+              live={practice.live}
+              noteName={(midi) => toNotationFull(midiName(midi), notation)}
+              accuracy={accuracy}
+            />
+          )}
+        </div>
         <p className="sr-only" aria-live="polite">
-          {ta(`hint.${tool}`)}
+          {mode === "annotate" ? ta(`hint.${tool}`) : tp("loopHint")}
         </p>
       </div>
     </div>

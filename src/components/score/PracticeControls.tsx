@@ -1,0 +1,205 @@
+"use client";
+
+import { Mic, MicOff, Pause, Play, Repeat, Square, TrendingUp, Volume2, VolumeX, X } from "lucide-react";
+import { useTranslations } from "next-intl";
+import type { LivePitch, LoopRange, Trainer } from "@/hooks/usePractice";
+import type { MicError } from "@/lib/practice/pitch";
+import { cn } from "@/lib/utils";
+
+const MIN_BPM = 30;
+const MAX_BPM = 220;
+
+function MetronomeIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M6 21 9.5 3h5L18 21z" />
+      <path d="m12 16 5-8" />
+      <path d="M6.8 17h10.4" />
+    </svg>
+  );
+}
+
+const chip = (on: boolean) =>
+  cn(
+    "flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] transition-colors",
+    on ? "border-annotation text-annotation" : "border-border text-foreground hover:bg-accent"
+  );
+
+export function PracticeControls({
+  playing,
+  onPlay,
+  onPause,
+  onStop,
+  bpm,
+  onBpm,
+  trainer,
+  onTrainer,
+  repetitions,
+  loop,
+  loopLabel,
+  onClearLoop,
+  metronome,
+  onMetronome,
+  reference,
+  onReference,
+  listening,
+  onListen,
+  micError,
+  live,
+  noteName,
+  accuracy,
+}: {
+  playing: boolean;
+  onPlay: () => void;
+  onPause: () => void;
+  onStop: () => void;
+  bpm: number;
+  onBpm: (bpm: number) => void;
+  trainer: Trainer;
+  onTrainer: (t: Trainer) => void;
+  repetitions: number;
+  loop: LoopRange | null;
+  loopLabel: string | null;
+  onClearLoop: () => void;
+  metronome: boolean;
+  onMetronome: (on: boolean) => void;
+  reference: boolean;
+  onReference: (on: boolean) => void;
+  listening: boolean;
+  onListen: () => void;
+  micError: MicError | null;
+  live: LivePitch | null;
+  noteName: (midi: number) => string;
+  accuracy: { inTune: number; total: number } | null;
+}) {
+  const t = useTranslations("Practice");
+  const sharp = live && live.cents > 10;
+  const flat = live && live.cents < -10;
+
+  return (
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 py-1">
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={playing ? onPause : onPlay}
+          aria-label={playing ? t("pause") : t("play")}
+          title={playing ? t("pause") : t("play")}
+          className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground"
+        >
+          {playing ? <Pause className="size-5" fill="currentColor" aria-hidden="true" /> : <Play className="size-5 translate-x-px" fill="currentColor" aria-hidden="true" />}
+        </button>
+        <button
+          type="button"
+          onClick={onStop}
+          aria-label={t("stop")}
+          title={t("stop")}
+          className="flex size-11 items-center justify-center rounded-full hover:bg-accent"
+        >
+          <Square className="size-4" aria-hidden="true" />
+        </button>
+      </div>
+
+      <label className="flex items-center gap-2.5">
+        <span className="min-w-16 font-mono text-sm">♩ = {bpm}</span>
+        <input
+          type="range"
+          min={MIN_BPM}
+          max={MAX_BPM}
+          value={bpm}
+          onChange={(e) => onBpm(Number(e.target.value))}
+          aria-label={t("tempo")}
+          className="h-11 w-32 accent-[var(--annotation)] sm:w-40"
+        />
+      </label>
+
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          aria-pressed={trainer.enabled}
+          onClick={() => onTrainer({ ...trainer, enabled: !trainer.enabled })}
+          title={t("trainerHint", { step: trainer.step, target: trainer.target })}
+          className={chip(trainer.enabled)}
+        >
+          <TrendingUp className="size-4" aria-hidden="true" />
+          {t("trainer")}
+        </button>
+        {trainer.enabled && (
+          <label className="flex items-center gap-1 font-mono text-xs text-muted-foreground">
+            →
+            <input
+              type="number"
+              min={MIN_BPM}
+              max={MAX_BPM}
+              value={trainer.target}
+              onChange={(e) => onTrainer({ ...trainer, target: Math.max(MIN_BPM, Math.min(MAX_BPM, Number(e.target.value) || MIN_BPM)) })}
+              aria-label={t("trainerTarget")}
+              className="h-9 w-14 rounded-md border bg-sheet px-1.5 text-center text-sm text-foreground"
+            />
+          </label>
+        )}
+      </div>
+
+      <div className="flex items-center">
+        <span className={chip(!!loop)}>
+          <Repeat className="size-4" aria-hidden="true" />
+          {loop && loopLabel ? loopLabel : t("loopHint")}
+          {loop && repetitions > 0 && <span className="font-mono text-xs">×{repetitions}</span>}
+        </span>
+        {loop && (
+          <button
+            type="button"
+            onClick={onClearLoop}
+            aria-label={t("clearLoop")}
+            title={t("clearLoop")}
+            className="flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+          >
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      <button type="button" aria-pressed={metronome} onClick={() => onMetronome(!metronome)} className={chip(metronome)}>
+        <MetronomeIcon className="size-4" />
+        {t("metronome")}
+      </button>
+
+      <button type="button" aria-pressed={reference} onClick={() => onReference(!reference)} className={chip(reference)}>
+        {reference ? <Volume2 className="size-4" aria-hidden="true" /> : <VolumeX className="size-4" aria-hidden="true" />}
+        {t("reference")}
+      </button>
+
+      <div className="flex items-center gap-3 border-l pl-4">
+        <button type="button" aria-pressed={listening} onClick={onListen} className={chip(listening)}>
+          {listening ? <Mic className="size-4" aria-hidden="true" /> : <MicOff className="size-4" aria-hidden="true" />}
+          {t("intonation")}
+        </button>
+        {listening && (
+          <div role="status" aria-live="off" className="flex items-center gap-3">
+            <span className="w-12 font-serif text-[26px] leading-none">{live ? noteName(live.note) : "—"}</span>
+            <div className="flex flex-col gap-1">
+              <span className={cn("font-mono text-xs", sharp || flat ? "text-warn" : "text-muted-foreground")}>
+                {live ? `${live.cents > 0 ? "▲ +" : live.cents < 0 ? "▼ −" : ""}${Math.abs(live.cents)} ¢` : t("listening")}
+              </span>
+              <div aria-hidden="true" className="relative h-2.5 w-24">
+                <div className="absolute inset-x-0 top-1 h-0.5 bg-border" />
+                <div className="absolute top-0 left-1/2 h-2.5 w-px bg-muted-foreground" />
+                {live && (
+                  <div
+                    className={cn("absolute -top-0.5 h-3.5 w-[3px] rounded-full", sharp || flat ? "bg-warn" : "bg-annotation")}
+                    style={{ left: `calc(${50 + Math.max(-50, Math.min(50, live.cents))}% - 1.5px)` }}
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+        {micError && <span role="alert" className="max-w-56 text-xs text-destructive">{t(`micError.${micError}`)}</span>}
+        {accuracy && accuracy.total > 0 && (
+          <span className="font-mono text-xs text-muted-foreground">
+            {t("accuracy", { percent: Math.round((accuracy.inTune / accuracy.total) * 100), total: accuracy.total })}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}

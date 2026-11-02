@@ -109,5 +109,31 @@
       "saved": "Saved",
       "error": "Couldn’t save"
     }
+  },
+  "Practice": {
+    "modes": "Ledge mode",
+    "mode": {
+      "annotate": "Annotate",
+      "practice": "Practise"
+    },
+    "play": "Play",
+    "pause": "Pause",
+    "stop": "Stop",
+    "tempo": "Tempo in quarter notes per minute",
+    "trainer": "Speed up",
+    "trainerHint": "Adds {step} BPM each time the loop repeats, up to {target}",
+    "trainerTarget": "Target tempo",
+    "loopHint": "Tap a bar to loop it; tap another to extend the loop.",
+    "clearLoop": "Clear loop",
+    "metronome": "Metronome",
+    "reference": "Guide violin",
+    "intonation": "Intonation",
+    "listening": "Listening…",
+    "accuracy": "{percent}% in tune · {total} notes",
+    "micError": {
+      "unsupported": "The microphone needs HTTPS (or localhost) and a supported browser.",
+      "denied": "Microphone permission denied.",
+      "failed": "Couldn’t open the microphone."
+    }
   }
 }

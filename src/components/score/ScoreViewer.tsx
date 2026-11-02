@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LoaderCircle } from "lucide-react";
+import type { TimeMapEntry } from "verovio";
 import { renderScore } from "@/lib/score/verovio";
 import { cn } from "@/lib/utils";
 
@@ -10,6 +11,7 @@ interface Rendered {
   width: number;
   scale: number;
   pages: string[] | null;
+  timemap: TimeMapEntry[];
   failed: boolean;
 }
 
@@ -31,7 +33,7 @@ export function ScoreViewer({
   scale: number;
   loadingLabel: string;
   errorLabel: string;
-  onRendered?: (container: HTMLDivElement) => void;
+  onRendered?: (container: HTMLDivElement, timemap: TimeMapEntry[]) => void;
   className?: string;
   children?: ReactNode;
 }) {
@@ -61,8 +63,8 @@ export function ScoreViewer({
     // Phones get a smaller engraving so a system holds more than one bar.
     const engraveScale = width < 640 ? Math.round(scale * 0.65) : scale;
     renderScore(xml, { width, scale: engraveScale }).then(
-      (pages) => !cancelled && setRendered({ xml, width, scale, pages, failed: false }),
-      () => !cancelled && setRendered({ xml, width, scale, pages: null, failed: true })
+      ({ pages, timemap }) => !cancelled && setRendered({ xml, width, scale, pages, timemap, failed: false }),
+      () => !cancelled && setRendered({ xml, width, scale, pages: null, timemap: [], failed: true })
     );
     return () => {
       cancelled = true;
@@ -73,9 +75,10 @@ export function ScoreViewer({
     !!rendered && rendered.xml === xml && rendered.width === width && rendered.scale === scale;
   const pages = rendered?.pages;
 
+  const timemap = rendered?.timemap;
   useEffect(() => {
-    if (current && pages && containerRef.current) onRenderedRef.current?.(containerRef.current);
-  }, [current, pages]);
+    if (current && pages && timemap && containerRef.current) onRenderedRef.current?.(containerRef.current, timemap);
+  }, [current, pages, timemap]);
 
   return (
     <div ref={containerRef} className={cn("relative min-h-64 w-full", className)} aria-busy={!current}>
