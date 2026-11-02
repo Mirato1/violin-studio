@@ -46,7 +46,7 @@
     "back": "Back to the library",
     "toggleLibrary": "Show or hide the library",
     "fingering": "Suggested fingering",
-    "fingeringHint": "Suggested by Violin Studio. Fingerings written in the score are kept.",
+    "fingeringHint": "Grey: suggested by Violin Studio. Blue: yours. Fingerings written in the score are kept.",
     "position": "{position, selectordinal, one {#st pos.} two {#nd pos.} few {#rd pos.} other {#th pos.}}",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
@@ -67,5 +67,47 @@
   "Reference": {
     "title": "Reference",
     "description": "Every note by string, position and finger."
+  },
+  "Annotate": {
+    "fingerDialog": "Choose a finger",
+    "openString": "Open string",
+    "fingerN": "Finger {n}",
+    "removeFinger": "Remove my fingering",
+    "textDialog": "Margin note",
+    "textLabel": "Note text",
+    "textPlaceholder": "E.g. low 2 on the C, close to 1",
+    "cancel": "Cancel",
+    "addNote": "Add note",
+    "margin": "Margins",
+    "marginEmpty": "Pick Text and tap a note to write a margin note.",
+    "bar": "b. {n}",
+    "removeNote": "Delete note",
+    "tray": "Music-stand ledge",
+    "tools": "Annotation tools",
+    "tool": {
+      "select": "Move",
+      "pencil": "Pencil",
+      "highlighter": "Highlight",
+      "finger": "Finger",
+      "bow": "Bow",
+      "text": "Text",
+      "eraser": "Erase"
+    },
+    "undo": "Undo",
+    "redo": "Redo",
+    "hint": {
+      "select": "Pick a tool to annotate.",
+      "pencil": "Draw on the score. With a stylus, your palm won’t mark it.",
+      "highlighter": "Run the highlighter over a passage.",
+      "finger": "Tap a note to set its finger (0–4).",
+      "bow": "Tap a note: down-bow, up-bow, none.",
+      "text": "Tap a note to write in the margin.",
+      "eraser": "Tap a stroke to erase it."
+    },
+    "status": {
+      "saving": "Saving…",
+      "saved": "Saved",
+      "error": "Couldn’t save"
+    }
   }
 }

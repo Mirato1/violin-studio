@@ -2,6 +2,7 @@
  * Browser-side MusicXML helpers (they rely on DOMParser / XMLSerializer).
  */
 import { decompressMxlToXml, getMusicXmlPartInfo, type PartInfo } from "@/lib/musicxml/parser";
+import type { NoteMarks } from "@/lib/annotations/types";
 import { suggestFingerings } from "./fingering";
 
 export type { PartInfo };
@@ -108,11 +109,59 @@ export interface FingeringLabels {
 }
 
 /**
- * Write suggested fingerings into the MusicXML as <fingering> elements so the engraver draws them.
- * Fingerings already present in the file are kept and never overwritten.
+ * Give every note and measure a stable id (`vs-n0…`, `vs-m0…`) in document order.
+ * Verovio keeps these ids in its SVG, which is how annotations find their notes.
  */
-export function addSuggestedFingerings(xml: string, labels: FingeringLabels): string {
+export function stampIds(xml: string): string {
   const doc = parse(xml);
+  Array.from(doc.querySelectorAll("part note")).forEach((note, i) => note.setAttribute("id", `vs-n${i}`));
+  Array.from(doc.querySelectorAll("part measure")).forEach((m, i) => m.setAttribute("id", `vs-m${i}`));
+  return serialize(doc);
+}
+
+const BOW_TAG = { down: "down-bow", up: "up-bow" } as const;
+
+/** Write the user's fingerings and bowings into the score; they replace whatever the file had. */
+export function applyNoteMarks(xml: string, marks: Record<string, NoteMarks>): string {
+  const ids = Object.keys(marks);
+  if (ids.length === 0) return xml;
+  const doc = parse(xml);
+
+  for (const id of ids) {
+    const note = doc.querySelector(`note[id="${id}"]`);
+    const m = marks[id];
+    if (!note) continue;
+
+    if (m.finger != null) {
+      const technical = technicalOf(doc, note);
+      technical.querySelectorAll(":scope > fingering").forEach((f) => f.remove());
+      const fingering = doc.createElement("fingering");
+      fingering.setAttribute("placement", "above");
+      fingering.textContent = String(m.finger);
+      technical.appendChild(fingering);
+    }
+
+    if (m.bow) {
+      const technical = technicalOf(doc, note);
+      technical.querySelectorAll(":scope > up-bow, :scope > down-bow").forEach((b) => b.remove());
+      technical.insertBefore(doc.createElement(BOW_TAG[m.bow]), technical.firstChild);
+    }
+  }
+
+  return serialize(doc);
+}
+
+/**
+ * Write suggested fingerings into the MusicXML as <fingering> elements so the engraver draws them.
+ * Fingerings already present (in the file or entered by the user) are never overwritten.
+ * Returns the ids of the notes that received a suggestion.
+ */
+export function addSuggestedFingerings(
+  xml: string,
+  labels: FingeringLabels
+): { xml: string; suggested: string[] } {
+  const doc = parse(xml);
+  const suggested: string[] = [];
 
   for (const part of Array.from(doc.querySelectorAll("part"))) {
     const targets: { note: Element; midi: number }[] = [];
@@ -126,12 +175,16 @@ export function addSuggestedFingerings(xml: string, labels: FingeringLabels): st
     const suggestions = suggestFingerings(targets.map((t) => t.midi));
     let lastPosition = 1;
 
+    // Position of the next note that has a suggestion, for every index.
+    const nextPosition: (number | null)[] = new Array(suggestions.length).fill(null);
+    for (let i = suggestions.length - 2, upcoming: number | null = null; i >= 0; i--) {
+      upcoming = suggestions[i + 1]?.position ?? upcoming;
+      nextPosition[i] = upcoming;
+    }
     // Only announce a shift the hand stays in for at least two notes; a single-note
     // excursion is clear enough from its finger number.
-    const holdsPosition = (i: number, position: number) => {
-      const next = suggestions.slice(i + 1).find((s) => s != null);
-      return !next || next.position === position;
-    };
+    const holdsPosition = (i: number, position: number) =>
+      nextPosition[i] == null || nextPosition[i] === position;
 
     targets.forEach(({ note }, i) => {
       const s = suggestions[i];
@@ -143,6 +196,8 @@ export function addSuggestedFingerings(xml: string, labels: FingeringLabels): st
       fingering.setAttribute("placement", "above");
       fingering.textContent = String(s.finger);
       technical.appendChild(fingering);
+      const id = note.getAttribute("id");
+      if (id) suggested.push(id);
 
       if (s.position !== lastPosition && holdsPosition(i, s.position)) {
         const direction = doc.createElement("direction");
@@ -159,5 +214,5 @@ export function addSuggestedFingerings(xml: string, labels: FingeringLabels): st
     });
   }
 
-  return serialize(doc);
+  return { xml: serialize(doc), suggested };
 }

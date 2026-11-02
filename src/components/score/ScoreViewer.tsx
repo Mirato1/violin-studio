@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LoaderCircle } from "lucide-react";
 import { renderScore } from "@/lib/score/verovio";
+import { cn } from "@/lib/utils";
 
 interface Rendered {
   xml: string;
@@ -12,21 +13,36 @@ interface Rendered {
   failed: boolean;
 }
 
-/** Engraves MusicXML with Verovio and re-lays it out when the available width changes. */
+/**
+ * Engraves MusicXML with Verovio and re-lays it out when the available width changes.
+ * `onRendered` fires after each engraving lands in the DOM (to measure it or decorate it);
+ * `children` are drawn on top of the score, in the same coordinate space.
+ */
 export function ScoreViewer({
   xml,
   scale,
   loadingLabel,
   errorLabel,
+  onRendered,
+  className,
+  children,
 }: {
   xml: string;
   scale: number;
   loadingLabel: string;
   errorLabel: string;
+  onRendered?: (container: HTMLDivElement) => void;
+  className?: string;
+  children?: ReactNode;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [rendered, setRendered] = useState<Rendered | null>(null);
+  const onRenderedRef = useRef(onRendered);
+
+  useEffect(() => {
+    onRenderedRef.current = onRendered;
+  }, [onRendered]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -54,21 +70,28 @@ export function ScoreViewer({
   }, [xml, width, scale]);
 
   const current =
-    rendered && rendered.xml === xml && rendered.width === width && rendered.scale === scale;
+    !!rendered && rendered.xml === xml && rendered.width === width && rendered.scale === scale;
   const pages = rendered?.pages;
 
+  useEffect(() => {
+    if (current && pages && containerRef.current) onRenderedRef.current?.(containerRef.current);
+  }, [current, pages]);
+
   return (
-    <div ref={containerRef} className="relative min-h-64 w-full" aria-busy={!current}>
+    <div ref={containerRef} className={cn("relative min-h-64 w-full", className)} aria-busy={!current}>
       {rendered?.failed && current ? (
         <p role="alert" className="py-16 text-center text-sm text-muted-foreground">
           {errorLabel}
         </p>
       ) : pages ? (
-        <div
-          className="score-pages flex flex-col gap-2 transition-opacity duration-150"
-          style={{ opacity: current ? 1 : 0.55 }}
-          dangerouslySetInnerHTML={{ __html: pages.join("") }}
-        />
+        <>
+          <div
+            className="score-pages flex flex-col gap-2 transition-opacity duration-150"
+            style={{ opacity: current ? 1 : 0.55 }}
+            dangerouslySetInnerHTML={{ __html: pages.join("") }}
+          />
+          {current && children}
+        </>
       ) : null}
 
       {!current && !pages && (

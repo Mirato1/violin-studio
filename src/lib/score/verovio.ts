@@ -40,6 +40,8 @@ export async function renderScore(musicxml: string, { width, scale }: RenderOpti
     pageMarginLeft: 20,
     pageMarginRight: 20,
     fingeringScale: 0.8,
+    // Lets the app tell which note each fingering / direction belongs to.
+    svgAdditionalAttribute: ["fing@startid", "dir@startid", "measure@n"],
   });
   if (!tk.loadData(musicxml)) throw new Error("render_failed");
 

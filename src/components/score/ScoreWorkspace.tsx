@@ -1,28 +1,40 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, Minus, PanelLeft, Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { LibraryList } from "@/components/library/LibraryList";
 import { ImportScoreButton } from "@/components/library/ImportScoreButton";
+import { useAnnotations } from "@/hooks/useAnnotations";
+import type { AnnotationDoc, NoteMarks } from "@/lib/annotations/types";
 import type { LibraryItem, OpenScore } from "@/lib/scores/library";
 import {
   addSuggestedFingerings,
+  applyNoteMarks,
   extractPart,
   readMetadata,
   readScoreFile,
+  stampIds,
   type ScoreMetadata,
 } from "@/lib/score/musicxml";
 import { keyName } from "@/lib/score/keys";
 import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils";
+import { AnnotationTray, type Tool } from "./AnnotationTray";
+import { InkLayer } from "./InkLayer";
+import { MarginNotes } from "./MarginNotes";
+import { FingerPopover, TextPopover } from "./NotePopover";
 import { ScoreViewer } from "./ScoreViewer";
+import { measureLayout, nearestNote, type ScoreLayout } from "./layout";
 
 const MIN_SCALE = 35;
 const MAX_SCALE = 90;
 const SCALE_STEP = 5;
 const DEFAULT_SCALE = 55;
+
+/** Works without crypto.randomUUID, which is missing on plain-http LAN addresses (e.g. a tablet). */
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 async function loadSource(source: OpenScore["source"]): Promise<string> {
   if (source.kind === "inline") return source.musicxml;
@@ -31,8 +43,36 @@ async function loadSource(source: OpenScore["source"]): Promise<string> {
   return extractPart(await readScoreFile(await res.arrayBuffer()), source.partIndex);
 }
 
+function setNoteMarks(doc: AnnotationDoc, noteId: string, patch: Partial<NoteMarks>): AnnotationDoc {
+  const next: NoteMarks = { ...doc.notes[noteId], ...patch };
+  for (const key of Object.keys(next) as (keyof NoteMarks)[]) if (next[key] == null) delete next[key];
+  const notes = { ...doc.notes };
+  if (Object.keys(next).length) notes[noteId] = next;
+  else delete notes[noteId];
+  return { ...doc, notes };
+}
+
+/** Mark which engraved fingerings/bowings are suggestions and which are the user's. */
+function decorate(container: HTMLElement, suggested: Set<string>, marks: Record<string, NoteMarks>) {
+  for (const fing of Array.from(container.querySelectorAll<SVGGElement>("g.fing[data-startid]"))) {
+    const noteId = fing.dataset.startid!.replace(/^#/, "");
+    fing.classList.toggle("is-user", marks[noteId]?.finger != null);
+    fing.classList.toggle("is-suggested", suggested.has(noteId) && marks[noteId]?.finger == null);
+  }
+  for (const dir of Array.from(container.querySelectorAll<SVGGElement>("g.dir[data-startid]"))) {
+    dir.classList.toggle("is-suggested", suggested.has(dir.dataset.startid!.replace(/^#/, "")));
+  }
+  for (const [noteId, m] of Object.entries(marks)) {
+    if (!m.bow) continue;
+    container.querySelectorAll(`[id="${noteId}"] g.artic`).forEach((a) => a.classList.add("is-user"));
+  }
+}
+
+type Popover = { kind: "finger" | "text"; noteId: string } | null;
+
 export function ScoreWorkspace({ score, library }: { score: OpenScore; library: LibraryItem[] }) {
   const t = useTranslations("Score");
+  const ta = useTranslations("Annotate");
   const tl = useTranslations("Library");
   const locale = useLocale() as Locale;
   const router = useRouter();
@@ -44,11 +84,21 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
   const [libraryOpen, setLibraryOpen] = useState(true);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleteState, setDeleteState] = useState<"idle" | "busy" | "error">("idle");
+  const [tool, setTool] = useState<Tool>("select");
+  const [popover, setPopover] = useState<Popover>(null);
+  const [layout, setLayout] = useState<(ScoreLayout & { width: number }) | null>(null);
+
+  const annotations = useAnnotations(score.id);
+  const { doc, update, undo, redo } = annotations;
 
   useEffect(() => {
     let cancelled = false;
     loadSource(score.source).then(
-      (xml) => !cancelled && setLoaded({ id: score.id, xml, meta: readMetadata(xml) }),
+      (raw) => {
+        if (cancelled) return;
+        const xml = stampIds(raw);
+        setLoaded({ id: score.id, xml, meta: readMetadata(xml) });
+      },
       () => !cancelled && setLoadFailed(score.id)
     );
     return () => {
@@ -59,17 +109,77 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
   const current = loaded?.id === score.id ? loaded : null;
   const failed = loadFailed === score.id;
 
-  const displayXml = useMemo(() => {
+  const engraving = useMemo(() => {
     if (!current) return null;
-    if (!showFingering) return current.xml;
     try {
-      return addSuggestedFingerings(current.xml, {
+      const marked = applyNoteMarks(current.xml, doc.notes);
+      if (!showFingering) return { xml: marked, suggested: new Set<string>() };
+      const result = addSuggestedFingerings(marked, {
         position: (position) => t("position", { position }),
       });
+      return { xml: result.xml, suggested: new Set(result.suggested) };
     } catch {
-      return current.xml;
+      return { xml: current.xml, suggested: new Set<string>() };
     }
-  }, [current, showFingering, t]);
+  }, [current, doc.notes, showFingering, t]);
+
+  // Latest values for the post-render callback, which must stay stable.
+  const decorationRef = useRef({ suggested: new Set<string>(), marks: doc.notes });
+  useEffect(() => {
+    decorationRef.current = { suggested: engraving?.suggested ?? new Set(), marks: doc.notes };
+  }, [engraving, doc.notes]);
+
+  const onRendered = useCallback((container: HTMLDivElement) => {
+    const { suggested, marks } = decorationRef.current;
+    decorate(container, suggested, marks);
+    setLayout({ ...measureLayout(container), width: container.clientWidth });
+  }, []);
+
+  // Undo / redo / escape, unless the user is typing.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("input, textarea, [contenteditable='true']")) return;
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      } else if (mod && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        redo();
+      } else if (e.key === "Escape") {
+        setPopover(null);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo, redo]);
+
+  const pickingNotes = tool === "finger" || tool === "bow" || tool === "text";
+
+  function onScoreClick(e: MouseEvent<HTMLDivElement>) {
+    if (!pickingNotes || !layout) return;
+    if ((e.target as HTMLElement).closest("[role='dialog'], form")) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const noteId = nearestNote(layout, e.clientX - rect.left, e.clientY - rect.top);
+    if (!noteId) {
+      setPopover(null);
+      return;
+    }
+    if (tool === "bow") {
+      // Cycle: none → down-bow → up-bow → none.
+      const bow = doc.notes[noteId]?.bow;
+      update((d) => setNoteMarks(d, noteId, { bow: bow == null ? "down" : bow === "down" ? "up" : undefined }));
+    } else {
+      setPopover({ kind: tool === "finger" ? "finger" : "text", noteId });
+    }
+  }
+
+  function chooseTool(next: Tool) {
+    setTool(next);
+    setPopover(null);
+  }
 
   const meta = current?.meta;
   const metaLine = [
@@ -88,6 +198,13 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
     router.push("/");
     router.refresh();
   }
+
+  const popoverAnchor = popover && layout?.notes.get(popover.noteId);
+  const marginNumbers = new Map(
+    [...doc.margin]
+      .sort((a, b) => Number(a.noteId.slice(4)) - Number(b.noteId.slice(4)))
+      .map((n, i) => [n.id, i + 1])
+  );
 
   return (
     <div className="flex min-h-full">
@@ -228,33 +345,130 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
           )}
         </div>
 
-        <div className="flex flex-col gap-3 px-4 pt-4 pb-10 sm:px-8">
-          <div className="border bg-sheet px-2 py-3 shadow-[0_1px_0_var(--border),0_22px_44px_-30px_oklch(21%_0.012_70/0.28)] sm:px-5 dark:shadow-none">
-            {failed ? (
-              <p role="alert" className="py-16 text-center text-sm text-muted-foreground">
-                {t("error")}
-              </p>
-            ) : displayXml ? (
-              <ScoreViewer
-                xml={displayXml}
-                scale={scale}
-                loadingLabel={t("loading")}
-                errorLabel={t("error")}
-              />
-            ) : (
-              <div className="flex items-center justify-center gap-2 py-24 text-sm text-muted-foreground">
-                <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                {t("loading")}
-              </div>
-            )}
+        <div className="flex flex-1 flex-wrap items-start gap-x-8 gap-y-6 px-4 pt-4 pb-10 sm:px-8">
+          <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-3">
+            <div className="border bg-sheet px-2 py-3 shadow-[0_1px_0_var(--border),0_22px_44px_-30px_oklch(21%_0.012_70/0.28)] sm:px-5 dark:shadow-none">
+              {failed ? (
+                <p role="alert" className="py-16 text-center text-sm text-muted-foreground">
+                  {t("error")}
+                </p>
+              ) : engraving && annotations.ready ? (
+                <div onClick={onScoreClick} className={cn(pickingNotes && "score-pick")}>
+                  <ScoreViewer
+                    xml={engraving.xml}
+                    scale={scale}
+                    loadingLabel={t("loading")}
+                    errorLabel={t("error")}
+                    onRendered={onRendered}
+                  >
+                    {layout && (
+                      <>
+                        <InkLayer
+                          layout={layout}
+                          strokes={doc.ink}
+                          tool={tool === "pencil" || tool === "highlighter" || tool === "eraser" ? tool : null}
+                          onAdd={(stroke) => update((d) => ({ ...d, ink: [...d.ink, stroke] }))}
+                          onErase={(id) => update((d) => ({ ...d, ink: d.ink.filter((s) => s.id !== id) }))}
+                          newId={newId}
+                        />
+                        {doc.margin.map((n) => {
+                          const box = layout.notes.get(n.noteId);
+                          if (!box) return null;
+                          return (
+                            <span
+                              key={n.id}
+                              aria-hidden="true"
+                              className="pointer-events-none absolute flex size-[18px] items-center justify-center rounded-full bg-annotation font-mono text-[10px] text-sheet"
+                              style={{ left: box.x + box.w - 2, top: box.y - 20 }}
+                            >
+                              {marginNumbers.get(n.id)}
+                            </span>
+                          );
+                        })}
+                        {popoverAnchor && (
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute rounded-full ring-2 ring-annotation"
+                            style={{
+                              left: popoverAnchor.x - 5,
+                              top: popoverAnchor.y - 5,
+                              width: popoverAnchor.w + 10,
+                              height: popoverAnchor.h + 10,
+                            }}
+                          />
+                        )}
+                        {popover?.kind === "finger" && popoverAnchor && (
+                          <FingerPopover
+                            key={popover.noteId}
+                            anchor={popoverAnchor}
+                            containerWidth={layout.width}
+                            current={doc.notes[popover.noteId]?.finger}
+                            onPick={(finger) => {
+                              update((d) => setNoteMarks(d, popover.noteId, { finger: finger ?? undefined }));
+                              setPopover(null);
+                            }}
+                            onClose={() => setPopover(null)}
+                          />
+                        )}
+                        {popover?.kind === "text" && popoverAnchor && (
+                          <TextPopover
+                            key={popover.noteId}
+                            anchor={popoverAnchor}
+                            containerWidth={layout.width}
+                            onSubmit={(text) => {
+                              const measureId = layout.noteMeasure.get(popover.noteId);
+                              const measure = (measureId && layout.measureNumbers.get(measureId)) || "";
+                              update((d) => ({
+                                ...d,
+                                margin: [
+                                  ...d.margin,
+                                  { id: newId(), noteId: popover.noteId, measure, text, createdAt: new Date().toISOString() },
+                                ],
+                              }));
+                              setPopover(null);
+                            }}
+                            onClose={() => setPopover(null)}
+                          />
+                        )}
+                      </>
+                    )}
+                  </ScoreViewer>
+                </div>
+              ) : (
+                <div className="flex items-center justify-center gap-2 py-24 text-sm text-muted-foreground">
+                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                  {t("loading")}
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+              {showFingering && <p>{t("fingeringHint")}</p>}
+              {meta?.partName && <p>{t("part", { name: meta.partName })}</p>}
+              {score.credit && <p>{t("credit", { credit: score.credit })}</p>}
+            </div>
           </div>
 
-          <div className="flex flex-col gap-1 text-xs text-muted-foreground">
-            {showFingering && <p>{t("fingeringHint")}</p>}
-            {meta?.partName && <p>{t("part", { name: meta.partName })}</p>}
-            {score.credit && <p>{t("credit", { credit: score.credit })}</p>}
+          <div className="w-full flex-[1_1_240px] xl:max-w-[300px]">
+            <MarginNotes
+              notes={doc.margin}
+              onRemove={(id) => update((d) => ({ ...d, margin: d.margin.filter((n) => n.id !== id) }))}
+            />
           </div>
         </div>
+
+        <AnnotationTray
+          tool={tool}
+          onTool={chooseTool}
+          onUndo={undo}
+          onRedo={redo}
+          canUndo={annotations.canUndo}
+          canRedo={annotations.canRedo}
+          status={annotations.status}
+        />
+        <p className="sr-only" aria-live="polite">
+          {ta(`hint.${tool}`)}
+        </p>
       </div>
     </div>
   );

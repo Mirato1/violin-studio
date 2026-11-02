@@ -46,7 +46,7 @@
     "back": "Volver a la biblioteca",
     "toggleLibrary": "Mostrar u ocultar la biblioteca",
     "fingering": "Digitación sugerida",
-    "fingeringHint": "Sugerida por Violin Studio. Las digitaciones escritas en la partitura se respetan.",
+    "fingeringHint": "Gris: sugerida por Violin Studio. Azul: la tuya. Las digitaciones escritas en la partitura se respetan.",
     "position": "{position, selectordinal, other {#.ª pos.}}",
     "zoomIn": "Agrandar",
     "zoomOut": "Achicar",
@@ -67,5 +67,47 @@
   "Reference": {
     "title": "Referencia",
     "description": "Todas las notas por cuerda, posición y dedo."
+  },
+  "Annotate": {
+    "fingerDialog": "Elegir dedo",
+    "openString": "Cuerda al aire",
+    "fingerN": "Dedo {n}",
+    "removeFinger": "Quitar mi digitación",
+    "textDialog": "Nota al margen",
+    "textLabel": "Texto de la nota",
+    "textPlaceholder": "Ej.: el Do es 2 bajo, pegado al 1",
+    "cancel": "Cancelar",
+    "addNote": "Anotar",
+    "margin": "Márgenes",
+    "marginEmpty": "Elegí Texto y tocá una nota para escribir una nota al margen.",
+    "bar": "c. {n}",
+    "removeNote": "Borrar nota",
+    "tray": "Repisa del atril",
+    "tools": "Herramientas de anotación",
+    "tool": {
+      "select": "Mover",
+      "pencil": "Lápiz",
+      "highlighter": "Resaltar",
+      "finger": "Dedo",
+      "bow": "Arco",
+      "text": "Texto",
+      "eraser": "Borrar"
+    },
+    "undo": "Deshacer",
+    "redo": "Rehacer",
+    "hint": {
+      "select": "Elegí una herramienta para anotar.",
+      "pencil": "Dibujá sobre la partitura. Con lápiz óptico, la palma no marca.",
+      "highlighter": "Pasá el resaltador sobre un pasaje.",
+      "finger": "Tocá una nota para ponerle dedo (0–4).",
+      "bow": "Tocá una nota: arco abajo, arco arriba, sin marca.",
+      "text": "Tocá una nota para escribir en el margen.",
+      "eraser": "Tocá un trazo para borrarlo."
+    },
+    "status": {
+      "saving": "Guardando…",
+      "saved": "Guardado",
+      "error": "No se pudo guardar"
+    }
   }
 }
