@@ -1,6 +1,7 @@
 import type { ViolinString } from "@/types/violin";
 
-export type PositionNumber = 1 | 2 | 3 | 4;
+export type PositionNumber = 1 | 2 | 3 | 4 | 5;
+export const POSITIONS: PositionNumber[] = [1, 2, 3, 4, 5];
 
 export interface PositionNote {
   finger: number;
@@ -14,13 +15,13 @@ export interface PositionNote {
   string: ViolinString;
 }
 
-const OPEN_MIDI: Record<ViolinString, number> = { G: 55, D: 62, A: 69, E: 76 };
+export const OPEN_MIDI: Record<ViolinString, number> = { G: 55, D: 62, A: 69, E: 76 };
 
 /**
  * Semitone offset of "high finger 1" from the open string for each position.
- * Pos 1: whole step (2), Pos 2: major 3rd (4), Pos 3: perfect 4th (5), Pos 4: perfect 5th (7)
+ * Pos 1: whole step (2), Pos 2: major 3rd (4), Pos 3: perfect 4th (5), Pos 4: perfect 5th (7), Pos 5: major 6th (9)
  */
-const POSITION_BASE: Record<PositionNumber, number> = { 1: 2, 2: 4, 3: 5, 4: 7 };
+export const POSITION_BASE: Record<PositionNumber, number> = { 1: 2, 2: 4, 3: 5, 4: 7, 5: 9 };
 
 /** Finger pattern: deltas from the position base semitone */
 const FINGER_DELTAS: { finger: number; variant: "low" | "high" | "single"; delta: number }[] = [
@@ -57,7 +58,7 @@ const CHROMATIC: {
   { display: "B", diatonic: 6 },
 ];
 
-function midiToNoteInfo(midi: number) {
+export function midiToNoteInfo(midi: number) {
   const pitchClass = ((midi % 12) + 12) % 12;
   const octave = Math.floor(midi / 12) - 1;
   const info = CHROMATIC[pitchClass];
@@ -93,30 +94,6 @@ export function getPositionNotes(
   });
 }
 
-/** Position descriptions for beginners */
-export const POSITION_INFO: Record<PositionNumber, { label: string; description: string; shift: string }> = {
-  1: {
-    label: "1st Position",
-    description: "Hand near the nut. Most beginner pieces use this position.",
-    shift: "Starting position — no shift needed",
-  },
-  2: {
-    label: "2nd Position",
-    description: "Hand shifts up one whole step from 1st position.",
-    shift: "Finger 1 moves to where finger 2 was in 1st position",
-  },
-  3: {
-    label: "3rd Position",
-    description: "Hand shifts up to a perfect 4th above the open string.",
-    shift: "Finger 1 moves to where finger 3 was in 1st position",
-  },
-  4: {
-    label: "4th Position",
-    description: "Hand shifts up to a perfect 5th above the open string.",
-    shift: "Finger 1 moves to where finger 4 was in 1st position",
-  },
-};
-
 /** Get the "high finger 1" note name for a string at a position (e.g. "A" for G string 1st pos) */
 export function getFinger1Note(string: ViolinString, position: PositionNumber): string {
   const midi = OPEN_MIDI[string] + POSITION_BASE[position];
@@ -134,4 +111,16 @@ export function getOpenStringNote(string: ViolinString): PositionNote {
     midiNumber: midi,
     string,
   };
+}
+
+/** Every way to stop this pitch on this string within positions 1–5 (finger 0 = open string). */
+export function fingeringsOnString(string: ViolinString, midi: number): { position: PositionNumber; finger: number }[] {
+  const semitones = midi - OPEN_MIDI[string];
+  if (semitones === 0) return [{ position: 1, finger: 0 }];
+  const out: { position: PositionNumber; finger: number }[] = [];
+  for (const position of POSITIONS) {
+    const hit = FINGER_DELTAS.find((f) => POSITION_BASE[position] + f.delta === semitones);
+    if (hit) out.push({ position, finger: hit.finger });
+  }
+  return out;
 }

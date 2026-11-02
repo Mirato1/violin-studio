@@ -7,7 +7,7 @@
     "nav": "Principal",
     "library": "Biblioteca",
     "reading": "Lectura",
-    "reference": "Referencia",
+    "reference": "Diapasón",
     "language": "Idioma",
     "toggleTheme": "Cambiar entre tema claro y oscuro",
     "notation": "Nombres de las notas",
@@ -111,8 +111,36 @@
     "shortcuts": "Atajos: Espacio muestra la respuesta; 1–4 califican."
   },
   "Reference": {
-    "title": "Referencia",
-    "description": "Todas las notas por cuerda, posición y dedo."
+    "title": "Diapasón",
+    "description": "El diapasón como lo ves al tocar: las cuerdas de Sol a Mi de izquierda a derecha y la cejilla arriba. La franja marca dónde está la mano en cada posición; tocá cualquier nota para escucharla y ver cómo se escribe.",
+    "fingerboard": "Diapasón del violín",
+    "controls": "Opciones del diapasón",
+    "position": "Posición de la mano",
+    "positionShort": "{position, selectordinal, other {#.ª}}",
+    "positionInfo": {
+      "1": "La mano junto a la cejilla. El 1.er dedo queda un tono arriba de la cuerda al aire. Es la posición de casi todas las obras iniciales.",
+      "2": "La mano sube un paso: el 1.er dedo va donde estaba el 2.º en primera posición.",
+      "3": "El 1.er dedo va donde estaba el 3.º en primera posición; la palma toca el borde del violín. Es la segunda posición más usada.",
+      "4": "El 1.er dedo va donde estaba el 4.º en primera posición, una quinta arriba de la cuerda al aire.",
+      "5": "El 1.er dedo queda una sexta arriba de la cuerda al aire; el pulgar empieza a ir hacia el cuerpo del violín."
+    },
+    "show": "Mostrar",
+    "labels": {
+      "notes": "Notas",
+      "fingers": "Dedos"
+    },
+    "key": "Tonalidad",
+    "noKey": "Ninguna",
+    "keyName": "{tonic} {mode, select, major {mayor} other {menor}}",
+    "detail": "Nota elegida",
+    "loading": "Preparando…",
+    "onString": "Cuerda {string}",
+    "open": "al aire",
+    "finger": "dedo {n}",
+    "otherPosition": "fuera de esta posición",
+    "listen": "Escuchar",
+    "otherWays": "También se toca",
+    "pickHint": "Tocá una nota del diapasón para escucharla, verla en el pentagrama y ver en qué otras cuerdas y posiciones se toca."
   },
   "Annotate": {
     "fingerDialog": "Elegir dedo",

@@ -1,165 +1,227 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
+import { Volume2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { ViolinString } from "@/types/violin";
-import { VIOLIN_NOTES } from "@/data/violinNotes";
-import { VIOLIN_SCALES } from "@/data/scales";
-import type { PositionNumber } from "@/lib/positions";
-import StringFilter from "@/components/reference/StringFilter";
-import NoteCard from "@/components/reference/NoteCard";
-import FingerboardChart from "@/components/reference/FingerboardChart";
-import NeckPositionMap from "@/components/reference/NeckPositionMap";
-import MiniStaff from "@/components/reference/MiniStaff";
+import type { ViolinNote, ViolinString } from "@/types/violin";
 import { useNotation } from "@/contexts/NotationContext";
-import { toNotation, stringToNotation } from "@/lib/notation";
-import { STRING_COLORS } from "@/types/violin";
+import { stringToNotation, toNotation } from "@/lib/notation";
+import { POSITIONS, fingeringsOnString, getPositionNotes, OPEN_MIDI, type PositionNumber } from "@/lib/positions";
+import { KEYS, scalePitchClasses, spell } from "@/lib/violin/spelling";
+import { singleNoteXml } from "@/lib/score/singleNote";
+import { playNote } from "@/lib/audio/preview";
+import { ScoreViewer } from "@/components/score/ScoreViewer";
+import { VerticalFingerboard, type FingerboardSelection } from "@/components/reference/VerticalFingerboard";
 import { cn } from "@/lib/utils";
 
-const POSITIONS: { value: PositionNumber; label: string }[] = [
-  { value: 1, label: "1st" },
-  { value: 2, label: "2nd" },
-  { value: 3, label: "3rd" },
-  { value: 4, label: "4th" },
-];
+const STRINGS: ViolinString[] = ["G", "D", "A", "E"];
+const MIN_MIDI = OPEN_MIDI.G;
+const MAX_MIDI = OPEN_MIDI.E + 16;
+
+const segment = (on: boolean) =>
+  cn(
+    "h-9 min-w-9 rounded-full px-3 text-[13px] whitespace-nowrap transition-colors",
+    on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+  );
 
 export default function ReferencePage() {
-  const [selectedString, setSelectedString] = useState<ViolinString | "all">("all");
-  const [selectedPosition, setSelectedPosition] = useState<PositionNumber>(1);
-  const [selectedScaleId, setSelectedScaleId] = useState<string | null>(null);
-  const { notation } = useNotation();
   const t = useTranslations("Reference");
+  const { notation } = useNotation();
+  const [position, setPosition] = useState<PositionNumber>(1);
+  const [labels, setLabels] = useState<"notes" | "fingers">("notes");
+  const [keyId, setKeyId] = useState<string>("");
+  const [selected, setSelected] = useState<FingerboardSelection | null>(null);
 
-  const selectedScale = VIOLIN_SCALES.find((s) => s.id === selectedScaleId) ?? null;
+  const key = KEYS.find((k) => k.id === keyId) ?? null;
+  const scale = useMemo(() => {
+    if (!key) return null;
+    const pcs = scalePitchClasses(key);
+    const set = new Set<number>();
+    for (let m = MIN_MIDI; m <= MAX_MIDI; m++) if (pcs.has(m % 12)) set.add(m);
+    return set;
+  }, [key]);
 
-  /** Convert scale note IDs → MIDI numbers for position-independent matching */
-  const highlightedMidiNumbers = useMemo(() => {
-    if (!selectedScale) return undefined;
-    const midis = new Set<number>();
-    for (const id of selectedScale.noteIds) {
-      const note = VIOLIN_NOTES.find((n) => n.id === id);
-      if (note) midis.add(note.midiNumber);
-    }
-    return midis;
-  }, [selectedScale]);
+  const flats = key ? key.flats : null;
+  const noteName = (midi: number) => toNotation(spell(midi, flats).display, notation);
+  const fullName = (midi: number) => {
+    const s = spell(midi, flats);
+    return `${toNotation(s.display, notation)}${s.octave}`;
+  };
+  const stringName = (s: ViolinString) => stringToNotation(s, notation);
+  const keyLabel = (k: (typeof KEYS)[number]) =>
+    t("keyName", { tonic: toNotation(spell(k.tonic + 60, k.flats).display, notation), mode: k.mode });
 
-  const scaleNotes = useMemo(() => {
-    if (!selectedScale) return [];
-    return selectedScale.noteIds
-      .map((id) => VIOLIN_NOTES.find((n) => n.id === id))
-      .filter(Boolean) as typeof VIOLIN_NOTES;
-  }, [selectedScale]);
+  const fingerIn = (string: ViolinString, midi: number, p: PositionNumber) =>
+    midi === OPEN_MIDI[string] ? 0 : getPositionNotes(string, p).find((n) => n.midiNumber === midi)?.finger;
 
-  const filteredNotes =
-    selectedString === "all"
-      ? VIOLIN_NOTES
-      : VIOLIN_NOTES.filter((n) => n.string === selectedString);
+  const describe = (midi: number, string: ViolinString, finger: number | null) =>
+    [
+      fullName(midi),
+      t("onString", { string: stringName(string) }),
+      finger == null ? t("otherPosition") : finger === 0 ? t("open") : t("finger", { n: finger }),
+    ].join(", ");
+
+  // Details of the selected note.
+  const detail = useMemo(() => {
+    if (!selected) return null;
+    const s = spell(selected.midi, flats);
+    const note: ViolinNote = {
+      id: "ref",
+      name: `${s.display}${s.octave}`,
+      displayName: s.display,
+      midiNumber: selected.midi,
+      string: selected.string,
+      finger: 0,
+      staffPosition: 0,
+      accidental: s.accidental,
+    };
+    const here = fingerIn(selected.string, selected.midi, position);
+    const ways = STRINGS.flatMap((str) =>
+      fingeringsOnString(str, selected.midi).map((w) => ({ string: str, ...w }))
+    );
+    return { note, xml: singleNoteXml(note), here, ways };
+  }, [selected, flats, position]);
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-10 sm:px-8">
-      <div>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-8">
+      <div className="max-w-2xl">
         <h1 className="font-serif text-5xl tracking-tight">{t("title")}</h1>
-        <p className="mt-2 text-muted-foreground">{t("description")}</p>
+        <p className="mt-3 leading-relaxed text-muted-foreground">{t("description")}</p>
       </div>
 
-      <StringFilter selected={selectedString} onSelect={setSelectedString} />
-
-      {/* Position selector */}
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="text-sm font-semibold text-muted-foreground">Position:</span>
-        <div className="flex flex-wrap gap-2">
-          {POSITIONS.map((pos) => (
-            <button
-              key={pos.value}
-              onClick={() => setSelectedPosition(pos.value)}
-              className={cn(
-                "rounded-md border px-3 py-1.5 text-sm font-semibold transition-all",
-                selectedPosition === pos.value
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-transparent bg-secondary text-secondary-foreground hover:bg-accent"
-              )}
-            >
-              {pos.label}
-            </button>
-          ))}
+      <div className="flex flex-wrap items-start gap-x-12 gap-y-8">
+        <div className="w-full max-w-[420px] flex-[1_1_320px]">
+          <VerticalFingerboard
+            position={position}
+            onPosition={setPosition}
+            labels={labels}
+            scale={scale}
+            selected={selected}
+            onSelect={(s) => {
+              setSelected(s);
+              void playNote(s.midi).catch(() => {});
+            }}
+            noteName={noteName}
+            stringName={stringName}
+            describe={describe}
+            positionLabel={(p) => t("positionShort", { position: p })}
+            title={t("fingerboard")}
+          />
         </div>
-      </div>
 
-      {/* Visual neck position map for beginners */}
-      <NeckPositionMap selectedPosition={selectedPosition} />
+        <div className="flex min-w-0 flex-[999_1_360px] flex-col gap-8 lg:sticky lg:top-6">
+          <section aria-label={t("controls")} className="flex flex-col gap-5">
+            <div className="flex flex-col gap-2">
+              <span className="text-sm text-muted-foreground">{t("position")}</span>
+              <div role="radiogroup" aria-label={t("position")} className="flex self-start rounded-full border p-0.5">
+                {POSITIONS.map((p) => (
+                  <button key={p} type="button" role="radio" aria-checked={position === p} onClick={() => setPosition(p)} className={segment(position === p)}>
+                    {t("positionShort", { position: p })}
+                  </button>
+                ))}
+              </div>
+              <p className="max-w-md text-sm leading-relaxed">{t(`positionInfo.${position}`)}</p>
+            </div>
 
-      <FingerboardChart
-        selectedString={selectedString}
-        selectedPosition={selectedPosition}
-        highlightedMidiNumbers={highlightedMidiNumbers}
-      />
-
-      {/* Scales section */}
-      <div>
-        <h2 className="font-serif text-3xl">Scales</h2>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <button
-          onClick={() => setSelectedScaleId(null)}
-          className={cn(
-            "rounded-md border px-3 py-1.5 text-sm font-semibold transition-all",
-            !selectedScaleId
-              ? "border-primary bg-primary text-primary-foreground"
-              : "border-transparent bg-secondary text-secondary-foreground hover:bg-accent"
-          )}
-        >
-          None
-        </button>
-        {VIOLIN_SCALES.map((scale) => (
-          <button
-            key={scale.id}
-            onClick={() => setSelectedScaleId(scale.id)}
-            className={cn(
-              "rounded-md border px-3 py-1.5 text-sm font-semibold transition-all",
-              selectedScaleId === scale.id
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-transparent bg-secondary text-secondary-foreground hover:bg-accent"
-            )}
-          >
-            {toNotation(scale.key, notation)} {scale.name.split(" ").slice(1).join(" ")}
-          </button>
-        ))}
-      </div>
-
-      {selectedScale && scaleNotes.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-border bg-card p-4">
-          <div className="flex items-end justify-center gap-4">
-            {scaleNotes.map((note, i) => (
-              <div key={note.id + i} className="flex flex-col items-center gap-1">
-                <MiniStaff note={note} />
-                <div
-                  className="text-sm font-bold"
-                  style={{ color: STRING_COLORS[note.string].fill }}
-                >
-                  {toNotation(note.displayName, notation)}
-                  <span className="text-[10px] opacity-70">{note.name.slice(-1)}</span>
-                </div>
-                <div className="text-[10px] text-muted-foreground">
-                  {note.finger === 0
-                    ? stringToNotation(note.string, notation)
-                    : `${note.finger}`}
+            <div className="flex flex-wrap gap-x-8 gap-y-5">
+              <div className="flex flex-col gap-2">
+                <span className="text-sm text-muted-foreground">{t("show")}</span>
+                <div role="radiogroup" aria-label={t("show")} className="flex self-start rounded-full border p-0.5">
+                  {(["notes", "fingers"] as const).map((l) => (
+                    <button key={l} type="button" role="radio" aria-checked={labels === l} onClick={() => setLabels(l)} className={segment(labels === l)}>
+                      {t(`labels.${l}`)}
+                    </button>
+                  ))}
                 </div>
               </div>
-            ))}
-          </div>
+
+              <label className="flex flex-col gap-2">
+                <span className="text-sm text-muted-foreground">{t("key")}</span>
+                <select
+                  value={keyId}
+                  onChange={(e) => setKeyId(e.target.value)}
+                  className="h-10 rounded-md border bg-sheet px-3 text-sm"
+                >
+                  <option value="">{t("noKey")}</option>
+                  {KEYS.map((k) => (
+                    <option key={k.id} value={k.id}>
+                      {keyLabel(k)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </section>
+
+          <section aria-label={t("detail")} aria-live="polite" className="flex flex-col gap-4 border-t pt-6">
+            {detail ? (
+              <>
+                <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+                  <div className="w-48 [&_.score-pages_svg]:mx-auto">
+                    <ScoreViewer xml={detail.xml} scale={120} fit loadingLabel={t("loading")} errorLabel={t("loading")} className="min-h-32" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <span className="font-serif text-6xl leading-none">{fullName(selected!.midi)}</span>
+                    <span className="text-sm text-muted-foreground">
+                      {[
+                        t("onString", { string: stringName(selected!.string) }),
+                        detail.here == null ? t("otherPosition") : detail.here === 0 ? t("open") : t("finger", { n: detail.here }),
+                        detail.here != null && detail.here !== 0 ? t("positionShort", { position }) : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void playNote(selected!.midi).catch(() => {})}
+                      className="mt-2 flex min-h-11 items-center gap-2 self-start rounded-full border px-4 text-sm hover:bg-accent"
+                    >
+                      <Volume2 className="size-4" aria-hidden="true" />
+                      {t("listen")}
+                    </button>
+                  </div>
+                </div>
+
+                {detail.ways.length > 1 && (
+                  <div className="flex flex-col gap-2">
+                    <h2 className="font-serif text-2xl">{t("otherWays")}</h2>
+                    <ul className="flex flex-wrap gap-1.5">
+                      {detail.ways.map((w) => {
+                        const current = w.string === selected!.string && (w.finger === 0 || w.position === position);
+                        return (
+                          <li key={`${w.string}-${w.position}-${w.finger}`}>
+                            <button
+                              type="button"
+                              aria-pressed={current}
+                              onClick={() => {
+                                setSelected({ string: w.string, midi: selected!.midi });
+                                if (w.finger !== 0) setPosition(w.position);
+                              }}
+                              className={cn(
+                                "min-h-11 rounded-full border px-3.5 text-[13px] transition-colors",
+                                current ? "border-annotation text-annotation" : "hover:bg-accent"
+                              )}
+                            >
+                              {[
+                                t("onString", { string: stringName(w.string) }),
+                                w.finger === 0 ? t("open") : t("finger", { n: w.finger }),
+                                w.finger === 0 ? null : t("positionShort", { position: w.position }),
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="max-w-md text-sm leading-relaxed text-muted-foreground">{t("pickHint")}</p>
+            )}
+          </section>
         </div>
-      )}
-
-      {/* All notes grid */}
-      <div>
-        <h2 className="font-serif text-3xl">Notes</h2>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-        {filteredNotes.map((note) => (
-          <NoteCard key={note.id} note={note} />
-        ))}
       </div>
     </div>
   );

@@ -7,7 +7,7 @@
     "nav": "Main",
     "library": "Library",
     "reading": "Reading",
-    "reference": "Reference",
+    "reference": "Fingerboard",
     "language": "Language",
     "toggleTheme": "Switch between light and dark theme",
     "notation": "Note names",
@@ -111,8 +111,36 @@
     "shortcuts": "Shortcuts: Space shows the answer; 1–4 grade it."
   },
   "Reference": {
-    "title": "Reference",
-    "description": "Every note by string, position and finger."
+    "title": "Fingerboard",
+    "description": "The fingerboard as you see it while playing: strings G to E from left to right, the nut at the top. The band shows where the hand sits in each position; tap any note to hear it and see how it’s written.",
+    "fingerboard": "Violin fingerboard",
+    "controls": "Fingerboard options",
+    "position": "Hand position",
+    "positionShort": "{position, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+    "positionInfo": {
+      "1": "Hand by the nut. Finger 1 sits a whole step above the open string. Almost every beginner piece lives here.",
+      "2": "The hand moves up a step: finger 1 goes where finger 2 was in first position.",
+      "3": "Finger 1 goes where finger 3 was in first position; the palm touches the edge of the violin. The second most used position.",
+      "4": "Finger 1 goes where finger 4 was in first position, a fifth above the open string.",
+      "5": "Finger 1 sits a sixth above the open string; the thumb starts moving towards the body of the violin."
+    },
+    "show": "Show",
+    "labels": {
+      "notes": "Notes",
+      "fingers": "Fingers"
+    },
+    "key": "Key",
+    "noKey": "None",
+    "keyName": "{tonic} {mode, select, major {major} other {minor}}",
+    "detail": "Selected note",
+    "loading": "Preparing…",
+    "onString": "{string} string",
+    "open": "open",
+    "finger": "finger {n}",
+    "otherPosition": "outside this position",
+    "listen": "Listen",
+    "otherWays": "Also played as",
+    "pickHint": "Tap a note on the fingerboard to hear it, see it on the staff and find the other strings and positions where it’s played."
   },
   "Annotate": {
     "fingerDialog": "Choose a finger",
