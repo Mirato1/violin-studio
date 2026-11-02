@@ -209,5 +209,14 @@
       "denied": "Microphone permission denied.",
       "failed": "Couldn’t open the microphone."
     }
+  },
+  "Volume": {
+    "title": "Master volume",
+    "label": "Volume: {percent}%",
+    "slider": "Master volume",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "muted": "Muted",
+    "hint": "Applies to the guide violin, the metronome and fingerboard notes. Saved on this device."
   }
 }

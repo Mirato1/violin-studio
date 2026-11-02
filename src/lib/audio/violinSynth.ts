@@ -9,7 +9,7 @@ export interface ViolinSynthEngine {
 }
 
 export async function createViolinSynth(): Promise<ViolinSynthEngine> {
-  const volume = new Tone.Volume(0);
+  const volume = new Tone.Volume(-8);
 
   const eq = new Tone.EQ3({
     low: -6,

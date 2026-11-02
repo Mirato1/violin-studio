@@ -6,6 +6,7 @@ import { NavLink } from "./NavLink";
 import { LanguageToggle } from "./LanguageToggle";
 import { NotationToggle } from "./NotationToggle";
 import { ThemeToggle } from "./ThemeToggle";
+import { VolumeControl } from "./VolumeControl";
 
 const iconProps = { className: "size-[18px]", strokeWidth: 1.6, "aria-hidden": true } as const;
 
@@ -39,6 +40,7 @@ export async function SiteHeader() {
           abc={t("notationAbc")}
           solfege={t("notationSolfege")}
         />
+        <VolumeControl />
         <LanguageToggle label={t("language")} />
         <ThemeToggle label={t("toggleTheme")} />
       </div>

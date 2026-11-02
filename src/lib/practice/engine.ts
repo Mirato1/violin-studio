@@ -5,6 +5,7 @@
  */
 import * as Tone from "tone";
 import { createViolinSynth, disposeViolinSynth, type ViolinSynthEngine } from "@/lib/audio/violinSynth";
+import { bindMasterVolume } from "@/lib/audio/masterTone";
 import type { Timeline } from "./timeline";
 
 const ticks = (quarters: number) => `${Math.round(quarters * Tone.getTransport().PPQ)}i`;
@@ -27,6 +28,7 @@ export class PracticeEngine {
   /** Must be called from a user gesture (browsers block audio otherwise). */
   async init() {
     await Tone.start();
+    bindMasterVolume();
     if (this.violin) return;
     this.violin = await createViolinSynth();
     this.click = new Tone.Synth({

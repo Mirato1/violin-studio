@@ -209,5 +209,14 @@
       "denied": "Permiso de micrófono denegado.",
       "failed": "No se pudo abrir el micrófono."
     }
+  },
+  "Volume": {
+    "title": "Volumen general",
+    "label": "Volumen: {percent} %",
+    "slider": "Volumen general",
+    "mute": "Silenciar",
+    "unmute": "Activar sonido",
+    "muted": "Silencio",
+    "hint": "Afecta al violín guía, el metrónomo y las notas del diapasón. Se guarda en este dispositivo."
   }
 }
