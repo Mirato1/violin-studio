@@ -128,6 +128,30 @@
   }
 }
 
+/* Verovio engraving: draw with the theme's ink; suggested fingerings and
+   position marks in the annotation colour. */
+.score-pages svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  color: var(--foreground);
+  fill: currentColor;
+}
+.score-pages g.fing,
+.score-pages g.dir {
+  color: var(--annotation);
+  fill: var(--annotation);
+}
+/* The page header already names the piece and part. */
+.score-pages g.label,
+.score-pages g.labelAbbr {
+  display: none;
+}
+.score-pages g.mNum {
+  color: var(--muted-foreground);
+  fill: var(--muted-foreground);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -1,0 +1,163 @@
+/**
+ * Browser-side MusicXML helpers (they rely on DOMParser / XMLSerializer).
+ */
+import { decompressMxlToXml, getMusicXmlPartInfo, type PartInfo } from "@/lib/musicxml/parser";
+import { suggestFingerings } from "./fingering";
+
+export type { PartInfo };
+export { getMusicXmlPartInfo as listParts };
+
+const STEP_TO_SEMITONE: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+function parse(xml: string): XMLDocument {
+  const doc = new DOMParser().parseFromString(xml, "application/xml");
+  if (doc.querySelector("parsererror")) throw new Error("invalid_musicxml");
+  if (!doc.querySelector("score-partwise")) throw new Error("unsupported_musicxml");
+  return doc;
+}
+
+const serialize = (doc: XMLDocument) => new XMLSerializer().serializeToString(doc);
+
+/** Read an uploaded .musicxml / .xml / .mxl file (compressed or not) into a MusicXML string. */
+export async function readScoreFile(buffer: ArrayBuffer): Promise<string> {
+  const bytes = new Uint8Array(buffer, 0, 2);
+  const isZip = bytes[0] === 0x50 && bytes[1] === 0x4b; // "PK"
+  const xml = isZip ? await decompressMxlToXml(buffer) : new TextDecoder().decode(buffer);
+  parse(xml); // validate
+  return xml;
+}
+
+/** Keep a single part (by index) so the viewer shows just the violin line. */
+export function extractPart(xml: string, partIndex: number): string {
+  const doc = parse(xml);
+  const parts = Array.from(doc.querySelectorAll("part"));
+  if (parts.length <= 1) return xml;
+
+  const keep = parts[partIndex] ?? parts[0];
+  const keepId = keep.getAttribute("id");
+  for (const part of parts) if (part !== keep) part.remove();
+  for (const scorePart of Array.from(doc.querySelectorAll("part-list > score-part"))) {
+    if (scorePart.getAttribute("id") !== keepId) scorePart.remove();
+  }
+  for (const group of Array.from(doc.querySelectorAll("part-list > part-group"))) group.remove();
+  return serialize(doc);
+}
+
+export interface ScoreMetadata {
+  title: string;
+  composer: string;
+  partName: string;
+  keyFifths: number | null;
+  mode: string | null;
+  time: string | null;
+}
+
+export function readMetadata(xml: string): ScoreMetadata {
+  const doc = parse(xml);
+  const text = (selector: string) => doc.querySelector(selector)?.textContent?.trim() ?? "";
+  const fifths = doc.querySelector("attributes key fifths")?.textContent;
+  const beats = text("attributes time beats");
+  const beatType = text("attributes time beat-type");
+
+  return {
+    title: text("work > work-title") || text("movement-title"),
+    composer: text('identification > creator[type="composer"]'),
+    partName: text("part-list > score-part > part-name"),
+    keyFifths: fifths != null && fifths !== "" ? Number(fifths) : null,
+    mode: text("attributes key mode") || null,
+    time: beats && beatType ? `${beats}/${beatType}` : null,
+  };
+}
+
+function midiOf(note: Element): number | null {
+  const pitch = note.querySelector("pitch");
+  if (!pitch) return null;
+  const step = pitch.querySelector("step")?.textContent?.trim() ?? "";
+  const alter = Number(pitch.querySelector("alter")?.textContent ?? 0);
+  const octave = Number(pitch.querySelector("octave")?.textContent ?? 0);
+  if (!(step in STEP_TO_SEMITONE)) return null;
+  return STEP_TO_SEMITONE[step] + (octave + 1) * 12 + Math.round(alter);
+}
+
+function isTieContinuation(note: Element) {
+  const ties = Array.from(note.querySelectorAll(":scope > tie")).map((t) => t.getAttribute("type"));
+  return ties.includes("stop") && !ties.includes("start");
+}
+
+/** Child elements of <note> that must come after <notations> in MusicXML order. */
+const AFTER_NOTATIONS = new Set(["lyric", "play", "listen"]);
+
+function technicalOf(doc: XMLDocument, note: Element): Element {
+  let notations = note.querySelector(":scope > notations");
+  if (!notations) {
+    notations = doc.createElement("notations");
+    const after = Array.from(note.children).find((c) => AFTER_NOTATIONS.has(c.tagName));
+    note.insertBefore(notations, after ?? null);
+  }
+  let technical = notations.querySelector(":scope > technical");
+  if (!technical) {
+    technical = doc.createElement("technical");
+    notations.appendChild(technical);
+  }
+  return technical;
+}
+
+export interface FingeringLabels {
+  /** Text placed above the staff when the hand changes position, e.g. "3.ª pos." */
+  position: (position: number) => string;
+}
+
+/**
+ * Write suggested fingerings into the MusicXML as <fingering> elements so the engraver draws them.
+ * Fingerings already present in the file are kept and never overwritten.
+ */
+export function addSuggestedFingerings(xml: string, labels: FingeringLabels): string {
+  const doc = parse(xml);
+
+  for (const part of Array.from(doc.querySelectorAll("part"))) {
+    const targets: { note: Element; midi: number }[] = [];
+    for (const note of Array.from(part.querySelectorAll("note"))) {
+      if (note.querySelector(":scope > rest") || note.querySelector(":scope > chord")) continue;
+      if (isTieContinuation(note)) continue;
+      const midi = midiOf(note);
+      if (midi != null) targets.push({ note, midi });
+    }
+
+    const suggestions = suggestFingerings(targets.map((t) => t.midi));
+    let lastPosition = 1;
+
+    // Only announce a shift the hand stays in for at least two notes; a single-note
+    // excursion is clear enough from its finger number.
+    const holdsPosition = (i: number, position: number) => {
+      const next = suggestions.slice(i + 1).find((s) => s != null);
+      return !next || next.position === position;
+    };
+
+    targets.forEach(({ note }, i) => {
+      const s = suggestions[i];
+      if (!s) return;
+      if (note.querySelector("technical > fingering")) return;
+
+      const technical = technicalOf(doc, note);
+      const fingering = doc.createElement("fingering");
+      fingering.setAttribute("placement", "above");
+      fingering.textContent = String(s.finger);
+      technical.appendChild(fingering);
+
+      if (s.position !== lastPosition && holdsPosition(i, s.position)) {
+        const direction = doc.createElement("direction");
+        direction.setAttribute("placement", "above");
+        const type = doc.createElement("direction-type");
+        const words = doc.createElement("words");
+        words.setAttribute("font-size", "8");
+        words.textContent = labels.position(s.position);
+        type.appendChild(words);
+        direction.appendChild(type);
+        note.parentElement?.insertBefore(direction, note);
+        lastPosition = s.position;
+      }
+    });
+  }
+
+  return serialize(doc);
+}

@@ -14,12 +14,51 @@
     "notationAbc": "ABC",
     "notationSolfege": "Do Re Mi"
   },
-  "Home": {
+  "Library": {
     "title": "Biblioteca",
-    "emptyTitle": "Todavía no hay partituras",
-    "emptyBody": "Pronto vas a poder importar MusicXML o MIDI y abrir obras de dominio público para anotarlas y practicarlas.",
-    "practiceReading": "Practicar lectura",
-    "openReference": "Ver referencia de notas"
+    "count": "{count, plural, one {# obra} other {# obras}}",
+    "search": "Buscar obra o compositor",
+    "searchLabel": "Buscar en la biblioteca",
+    "filters": "Filtrar",
+    "all": "Todas",
+    "catalog": "Catálogo",
+    "mine": "Mis partituras",
+    "empty": "Nada coincide con la búsqueda.",
+    "level": {
+      "beginner": "Inicial",
+      "intermediate": "Intermedio",
+      "advanced": "Avanzado"
+    },
+    "uploaded": "Importada"
+  },
+  "Import": {
+    "button": "Importar MusicXML",
+    "working": "Importando…",
+    "hint": "Archivos .musicxml, .xml o .mxl. MIDI llega más adelante.",
+    "errors": {
+      "invalid": "No se pudo leer el archivo. ¿Es un MusicXML válido?",
+      "storage": "No se pudo guardar la partitura. Probá de nuevo.",
+      "tooLarge": "El archivo es demasiado grande (máximo 8 MB)."
+    },
+    "untitled": "Sin título"
+  },
+  "Score": {
+    "back": "Volver a la biblioteca",
+    "toggleLibrary": "Mostrar u ocultar la biblioteca",
+    "fingering": "Digitación sugerida",
+    "fingeringHint": "Sugerida por Violin Studio. Las digitaciones escritas en la partitura se respetan.",
+    "position": "{position, selectordinal, other {#.ª pos.}}",
+    "zoomIn": "Agrandar",
+    "zoomOut": "Achicar",
+    "loading": "Preparando la partitura…",
+    "error": "No se pudo mostrar esta partitura.",
+    "part": "Parte: {name}",
+    "credit": "Codificación: {credit}",
+    "delete": "Eliminar",
+    "confirmDelete": "¿Eliminar esta partitura?",
+    "confirmYes": "Sí, eliminar",
+    "confirmNo": "Cancelar",
+    "deleteError": "No se pudo eliminar."
   },
   "Flashcards": {
     "title": "Lectura a primera vista",

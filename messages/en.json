@@ -14,12 +14,51 @@
     "notationAbc": "ABC",
     "notationSolfege": "Do Re Mi"
   },
-  "Home": {
+  "Library": {
     "title": "Library",
-    "emptyTitle": "No scores yet",
-    "emptyBody": "Soon you’ll be able to import MusicXML or MIDI and open public-domain works to annotate and practise.",
-    "practiceReading": "Practise reading",
-    "openReference": "Open note reference"
+    "count": "{count, plural, one {# piece} other {# pieces}}",
+    "search": "Search by piece or composer",
+    "searchLabel": "Search the library",
+    "filters": "Filter",
+    "all": "All",
+    "catalog": "Catalogue",
+    "mine": "My scores",
+    "empty": "Nothing matches your search.",
+    "level": {
+      "beginner": "Beginner",
+      "intermediate": "Intermediate",
+      "advanced": "Advanced"
+    },
+    "uploaded": "Imported"
+  },
+  "Import": {
+    "button": "Import MusicXML",
+    "working": "Importing…",
+    "hint": ".musicxml, .xml or .mxl files. MIDI is coming later.",
+    "errors": {
+      "invalid": "Couldn’t read that file. Is it valid MusicXML?",
+      "storage": "Couldn’t save the score. Try again.",
+      "tooLarge": "The file is too large (8 MB max)."
+    },
+    "untitled": "Untitled"
+  },
+  "Score": {
+    "back": "Back to the library",
+    "toggleLibrary": "Show or hide the library",
+    "fingering": "Suggested fingering",
+    "fingeringHint": "Suggested by Violin Studio. Fingerings written in the score are kept.",
+    "position": "{position, selectordinal, one {#st pos.} two {#nd pos.} few {#rd pos.} other {#th pos.}}",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "loading": "Preparing the score…",
+    "error": "This score couldn’t be displayed.",
+    "part": "Part: {name}",
+    "credit": "Encoding: {credit}",
+    "delete": "Delete",
+    "confirmDelete": "Delete this score?",
+    "confirmYes": "Yes, delete",
+    "confirmNo": "Cancel",
+    "deleteError": "Couldn’t delete it."
   },
   "Flashcards": {
     "title": "Sight reading",
