@@ -9,7 +9,7 @@ export default async function LibraryPage() {
   const library = await getLibrary((await getLocale()) as Locale);
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-10 sm:px-8">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-10 sm:px-8">
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
         <div className="flex items-baseline gap-4">
           <h1 className="font-serif text-5xl leading-none tracking-tight sm:text-6xl">{t("title")}</h1>

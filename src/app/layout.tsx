@@ -40,7 +40,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <NextIntlClientProvider>
             <NotationProvider>
               <SiteHeader />
-              <main className="flex-1">{children}</main>
+              <main className="flex flex-1 flex-col">{children}</main>
             </NotationProvider>
           </NextIntlClientProvider>
         </ThemeProvider>

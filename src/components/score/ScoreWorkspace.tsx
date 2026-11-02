@@ -308,7 +308,7 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
   );
 
   return (
-    <div className="flex min-h-full">
+    <div className="flex flex-1">
       {libraryOpen && (
         <aside
           aria-label={tl("title")}
