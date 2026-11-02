@@ -24,6 +24,8 @@ export interface RenderOptions {
   width: number;
   /** Verovio scale in percent (40 ≈ a printed page at desktop size). */
   scale: number;
+  /** Crop the page to the music (for single notes / short snippets). */
+  fit?: boolean;
 }
 
 export interface Engraving {
@@ -33,12 +35,13 @@ export interface Engraving {
 }
 
 /** Engrave MusicXML into one SVG string per page, plus its timemap. */
-export async function renderScore(musicxml: string, { width, scale }: RenderOptions): Promise<Engraving> {
+export async function renderScore(musicxml: string, { width, scale, fit = false }: RenderOptions): Promise<Engraving> {
   const tk = await getToolkit();
   tk.setOptions({
     pageWidth: Math.max(500, Math.round((width * 100) / scale)),
     scale,
     adjustPageHeight: true,
+    adjustPageWidth: fit,
     breaks: "auto",
     header: "none",
     footer: "none",

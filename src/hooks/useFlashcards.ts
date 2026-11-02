@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import type { ViolinNote } from "@/types/violin";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import type { ViolinNote, ViolinString } from "@/types/violin";
 import type { QualityGrade, FlashcardProgress, SM2State } from "@/types/flashcard";
 import { VIOLIN_NOTES } from "@/data/violinNotes";
 import { calculateSM2, initialSM2State } from "@/lib/sm2";
@@ -10,37 +10,58 @@ interface ProgressMap {
   [noteId: string]: FlashcardProgress;
 }
 
-/** Due cards first (oldest review first), then new cards, then the soonest due. */
-function pickNextNote(progressMap: ProgressMap): ViolinNote {
-  const now = new Date();
+export interface DeckFilter {
+  strings: ViolinString[];
+  /** Highest hand position included (1, 3 or 5). */
+  maxPosition: 1 | 3 | 5;
+}
 
-  const dueNotes = VIOLIN_NOTES.filter((n) => {
-    const p = progressMap[n.id];
-    return p && p.sm2.nextReviewDate <= now;
-  }).sort((a, b) => {
-    const dateA = progressMap[a.id]?.sm2.lastReviewDate?.getTime() ?? 0;
-    const dateB = progressMap[b.id]?.sm2.lastReviewDate?.getTime() ?? 0;
-    return dateA - dateB;
-  });
-  if (dueNotes.length > 0) return dueNotes[0];
+export const DEFAULT_FILTER: DeckFilter = { strings: ["G", "D", "A", "E"], maxPosition: 1 };
 
-  const newNote = VIOLIN_NOTES.find((n) => !progressMap[n.id]);
-  if (newNote) return newNote;
-
-  const soonest = VIOLIN_NOTES.filter((n) => progressMap[n.id]).sort(
-    (a, b) =>
-      progressMap[a.id]!.sm2.nextReviewDate.getTime() -
-      progressMap[b.id]!.sm2.nextReviewDate.getTime()
+export function deckFor(filter: DeckFilter): ViolinNote[] {
+  const deck = VIOLIN_NOTES.filter(
+    (n) => filter.strings.includes(n.string) && (n.position ?? 1) <= filter.maxPosition
   );
-  return soonest[0] ?? VIOLIN_NOTES[0];
+  return deck.length ? deck : VIOLIN_NOTES.filter((n) => (n.position ?? 1) === 1);
+}
+
+/** Due cards first (oldest review first), then new cards, then the soonest due. Avoids repeating `skip`. */
+function pickNextNote(progressMap: ProgressMap, deck: ViolinNote[], skip?: string): ViolinNote {
+  const now = new Date();
+  const pool = deck.length > 1 ? deck.filter((n) => n.id !== skip) : deck;
+
+  const due = pool
+    .filter((n) => {
+      const p = progressMap[n.id];
+      return p && p.sm2.nextReviewDate <= now;
+    })
+    .sort(
+      (a, b) =>
+        (progressMap[a.id]?.sm2.lastReviewDate?.getTime() ?? 0) -
+        (progressMap[b.id]?.sm2.lastReviewDate?.getTime() ?? 0)
+    );
+  if (due.length > 0) return due[0];
+
+  // New cards in a shuffled order so the deck doesn't always start on the open G.
+  const fresh = pool.filter((n) => !progressMap[n.id]);
+  if (fresh.length > 0) return fresh[Math.floor(Math.random() * fresh.length)];
+
+  const soonest = pool
+    .filter((n) => progressMap[n.id])
+    .sort(
+      (a, b) =>
+        progressMap[a.id]!.sm2.nextReviewDate.getTime() - progressMap[b.id]!.sm2.nextReviewDate.getTime()
+    );
+  return soonest[0] ?? pool[0];
 }
 
 export function useFlashcards() {
   const [progressMap, setProgressMap] = useState<ProgressMap>({});
   const [currentNote, setCurrentNote] = useState<ViolinNote | null>(null);
   const [loading, setLoading] = useState(true);
+  const [filter, setFilterState] = useState<DeckFilter>(DEFAULT_FILTER);
+  const deck = useMemo(() => deckFor(filter), [filter]);
 
-  // Fetch progress from API
   useEffect(() => {
     fetch("/api/flashcards")
       .then((r) => r.json())
@@ -55,25 +76,30 @@ export function useFlashcards() {
               easeFactor: item.easeFactor as number,
               interval: item.interval as number,
               nextReviewDate: new Date(item.nextReviewDate as string),
-              lastReviewDate: item.lastReviewDate
-                ? new Date(item.lastReviewDate as string)
-                : null,
+              lastReviewDate: item.lastReviewDate ? new Date(item.lastReviewDate as string) : null,
             },
             totalReviews: item.totalReviews as number,
             correctReviews: item.correctReviews as number,
           };
         }
         setProgressMap(map);
-        setCurrentNote(pickNextNote(map));
+        setCurrentNote(pickNextNote(map, deckFor(DEFAULT_FILTER)));
         setLoading(false);
       })
       .catch(() => {
-        setCurrentNote(pickNextNote({}));
+        setCurrentNote(pickNextNote({}, deckFor(DEFAULT_FILTER)));
         setLoading(false);
       });
   }, []);
 
-  // Grade current card
+  const setFilter = useCallback(
+    (next: DeckFilter) => {
+      setFilterState(next);
+      setCurrentNote(pickNextNote(progressMap, deckFor(next)));
+    },
+    [progressMap]
+  );
+
   const grade = useCallback(
     (quality: QualityGrade) => {
       if (!currentNote) return;
@@ -81,22 +107,15 @@ export function useFlashcards() {
       const prev = progressMap[currentNote.id];
       const prevSM2: SM2State = prev?.sm2 ?? initialSM2State();
       const newSM2 = calculateSM2(prevSM2, quality);
-
-      const isCorrect = quality >= 3;
       const totalReviews = (prev?.totalReviews ?? 0) + 1;
-      const correctReviews = (prev?.correctReviews ?? 0) + (isCorrect ? 1 : 0);
+      const correctReviews = (prev?.correctReviews ?? 0) + (quality >= 3 ? 1 : 0);
 
-      const newProgress: FlashcardProgress = {
-        noteId: currentNote.id,
-        sm2: newSM2,
-        totalReviews,
-        correctReviews,
+      const nextMap = {
+        ...progressMap,
+        [currentNote.id]: { noteId: currentNote.id, sm2: newSM2, totalReviews, correctReviews },
       };
-
-      const nextMap = { ...progressMap, [currentNote.id]: newProgress };
       setProgressMap(nextMap);
 
-      // Sync to API (best-effort)
       fetch("/api/flashcards", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -112,34 +131,27 @@ export function useFlashcards() {
         }),
       }).catch(() => {});
 
-      // Select next card after a short delay
-      setTimeout(() => setCurrentNote(pickNextNote(nextMap)), 100);
+      setCurrentNote(pickNextNote(nextMap, deck, currentNote.id));
     },
-    [currentNote, progressMap]
+    [currentNote, progressMap, deck]
   );
 
-  // Compute stats
-  const totalNotes = VIOLIN_NOTES.length;
-  const mastered = Object.values(progressMap).filter(
-    (p) => p.sm2.repetitions >= 3
-  ).length;
-  const due = Object.values(progressMap).filter(
-    (p) => p.sm2.nextReviewDate <= new Date()
-  ).length + VIOLIN_NOTES.filter((n) => !progressMap[n.id]).length;
-  const totalReviews = Object.values(progressMap).reduce(
-    (s, p) => s + p.totalReviews,
-    0
-  );
-  const totalCorrect = Object.values(progressMap).reduce(
-    (s, p) => s + p.correctReviews,
-    0
-  );
-  const accuracy = totalReviews > 0 ? Math.round((totalCorrect / totalReviews) * 100) : 0;
+  const now = new Date();
+  const inDeck = deck.map((n) => progressMap[n.id]).filter(Boolean) as FlashcardProgress[];
+  const reviews = inDeck.reduce((s, p) => s + p.totalReviews, 0);
+  const correct = inDeck.reduce((s, p) => s + p.correctReviews, 0);
 
   return {
     currentNote,
     loading,
     grade,
-    stats: { total: totalNotes, mastered, due, accuracy },
+    filter,
+    setFilter,
+    stats: {
+      total: deck.length,
+      mastered: inDeck.filter((p) => p.sm2.repetitions >= 3).length,
+      due: inDeck.filter((p) => p.sm2.nextReviewDate <= now).length + deck.filter((n) => !progressMap[n.id]).length,
+      accuracy: reviews > 0 ? Math.round((correct / reviews) * 100) : null,
+    },
   };
 }

@@ -26,6 +26,7 @@ export function ScoreViewer({
   loadingLabel,
   errorLabel,
   onRendered,
+  fit = false,
   className,
   children,
 }: {
@@ -34,6 +35,8 @@ export function ScoreViewer({
   loadingLabel: string;
   errorLabel: string;
   onRendered?: (container: HTMLDivElement, timemap: TimeMapEntry[]) => void;
+  /** Crop the engraving to its content instead of filling the width. */
+  fit?: boolean;
   className?: string;
   children?: ReactNode;
 }) {
@@ -62,14 +65,14 @@ export function ScoreViewer({
     let cancelled = false;
     // Phones get a smaller engraving so a system holds more than one bar.
     const engraveScale = width < 640 ? Math.round(scale * 0.65) : scale;
-    renderScore(xml, { width, scale: engraveScale }).then(
+    renderScore(xml, { width, scale: engraveScale, fit }).then(
       ({ pages, timemap }) => !cancelled && setRendered({ xml, width, scale, pages, timemap, failed: false }),
       () => !cancelled && setRendered({ xml, width, scale, pages: null, timemap: [], failed: true })
     );
     return () => {
       cancelled = true;
     };
-  }, [xml, width, scale]);
+  }, [xml, width, scale, fit]);
 
   const current =
     !!rendered && rendered.xml === xml && rendered.width === width && rendered.scale === scale;

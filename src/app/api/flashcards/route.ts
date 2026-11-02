@@ -1,33 +1,29 @@
 import { NextResponse } from "next/server";
-import dbConnect from "@/lib/mongodb";
-import FlashcardProgress from "@/models/FlashcardProgress";
-
-const USER_ID = "default-user";
+import { flashcardProgress, sanitizeProgress } from "@/lib/flashcards/repository";
 
 export async function GET() {
   try {
-    await dbConnect();
-    const progress = await FlashcardProgress.find({ userId: USER_ID }).lean();
-    return NextResponse.json(progress);
+    return NextResponse.json(await flashcardProgress.list());
   } catch {
-    // No database configured or reachable: practise without saved progress.
+    // Storage unreachable: practise without saved progress.
     return NextResponse.json([]);
   }
 }
 
 export async function PUT(req: Request) {
+  let body: Record<string, unknown>;
   try {
-    await dbConnect();
-    const { noteId, ...update } = await req.json();
-
-    const result = await FlashcardProgress.findOneAndUpdate(
-      { noteId, userId: USER_ID },
-      { $set: update },
-      { upsert: true, new: true }
-    ).lean();
-
-    return NextResponse.json(result);
+    body = await req.json();
   } catch {
-    return NextResponse.json({ error: "db_unavailable" }, { status: 503 });
+    return NextResponse.json({ error: "invalid_body" }, { status: 400 });
+  }
+  const progress = sanitizeProgress(body);
+  if (!progress) return NextResponse.json({ error: "invalid_note" }, { status: 400 });
+
+  try {
+    await flashcardProgress.save(progress);
+    return new NextResponse(null, { status: 204 });
+  } catch {
+    return NextResponse.json({ error: "storage_unavailable" }, { status: 503 });
   }
 }

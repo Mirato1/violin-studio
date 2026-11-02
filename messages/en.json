@@ -62,7 +62,53 @@
   },
   "Flashcards": {
     "title": "Sight reading",
-    "description": "Read notes on the staff. The ones you struggle with come back more often."
+    "description": "Read the note and name it, or play it on the violin. The ones you struggle with come back more often.",
+    "card": "Card",
+    "prompt": "Which note is this?",
+    "loading": "Preparing the card…",
+    "reveal": "Show answer",
+    "space": "Space",
+    "howWell": "How well did you know it?",
+    "autoGrade": "Graded from how you played it; you can change it.",
+    "grade": {
+      "again": "Again",
+      "hard": "Hard",
+      "good": "Good",
+      "easy": "Easy"
+    },
+    "onString": "{string} string",
+    "open": "open",
+    "finger": "finger {n}",
+    "position": "{position, selectordinal, one {#st pos.} two {#nd pos.} few {#rd pos.} other {#th pos.}}",
+    "playIt": "Play it on the violin and hold it.",
+    "heardWrong": "That was {note}. Try again.",
+    "heardCorrect": "Nice! {cents} ¢",
+    "giveUp": "I don’t know, show me",
+    "modeLabel": "How to answer",
+    "mode": {
+      "reveal": "Show answer",
+      "play": "Answer by playing"
+    },
+    "micError": {
+      "unsupported": "The microphone needs HTTPS (or localhost) and a supported browser.",
+      "denied": "Microphone permission denied.",
+      "failed": "Couldn’t open the microphone."
+    },
+    "settings": "Deck and progress",
+    "stats": {
+      "deck": "In the deck",
+      "mastered": "Mastered",
+      "due": "To review",
+      "accuracy": "Correct"
+    },
+    "strings": "Strings",
+    "positions": "Positions",
+    "upTo": {
+      "1": "1st position only",
+      "3": "Up to 3rd position",
+      "5": "Up to 5th position"
+    },
+    "shortcuts": "Shortcuts: Space shows the answer; 1–4 grade it."
   },
   "Reference": {
     "title": "Reference",

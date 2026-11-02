@@ -1,0 +1,71 @@
+/**
+ * Flashcard progress storage (server only): MongoDB when MONGODB_URI is set,
+ * otherwise a JSON file in `.data/` so progress survives reloads without setup.
+ */
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+
+export interface StoredProgress {
+  noteId: string;
+  repetitions: number;
+  easeFactor: number;
+  interval: number;
+  nextReviewDate: string;
+  lastReviewDate: string | null;
+  totalReviews: number;
+  correctReviews: number;
+}
+
+const USER_ID = "default-user";
+const FILE = path.join(process.cwd(), ".data", "flashcards.json");
+const NOTE_ID = /^[A-G][#b]?\d(-[GDAE])?$/;
+
+async function readFileStore(): Promise<Record<string, StoredProgress>> {
+  try {
+    return JSON.parse(await readFile(FILE, "utf8"));
+  } catch {
+    return {};
+  }
+}
+
+export function sanitizeProgress(input: Record<string, unknown>): StoredProgress | null {
+  const noteId = typeof input.noteId === "string" ? input.noteId : "";
+  if (!NOTE_ID.test(noteId)) return null;
+  const num = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? v : fallback);
+  const date = (v: unknown) => (typeof v === "string" && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
+  return {
+    noteId,
+    repetitions: num(input.repetitions, 0),
+    easeFactor: num(input.easeFactor, 2.5),
+    interval: num(input.interval, 0),
+    nextReviewDate: date(input.nextReviewDate) ?? new Date().toISOString(),
+    lastReviewDate: date(input.lastReviewDate),
+    totalReviews: num(input.totalReviews, 0),
+    correctReviews: num(input.correctReviews, 0),
+  };
+}
+
+export const flashcardProgress = {
+  async list(): Promise<StoredProgress[]> {
+    if (!process.env.MONGODB_URI) return Object.values(await readFileStore());
+    const { default: dbConnect } = await import("@/lib/mongodb");
+    const { default: FlashcardProgress } = await import("@/models/FlashcardProgress");
+    await dbConnect();
+    return (await FlashcardProgress.find({ userId: USER_ID }).lean()) as unknown as StoredProgress[];
+  },
+
+  async save(progress: StoredProgress): Promise<void> {
+    if (!process.env.MONGODB_URI) {
+      const store = await readFileStore();
+      store[progress.noteId] = progress;
+      await mkdir(path.dirname(FILE), { recursive: true });
+      await writeFile(FILE, JSON.stringify(store));
+      return;
+    }
+    const { default: dbConnect } = await import("@/lib/mongodb");
+    const { default: FlashcardProgress } = await import("@/models/FlashcardProgress");
+    await dbConnect();
+    const { noteId, ...update } = progress;
+    await FlashcardProgress.findOneAndUpdate({ noteId, userId: USER_ID }, { $set: update }, { upsert: true });
+  },
+};

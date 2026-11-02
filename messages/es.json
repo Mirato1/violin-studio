@@ -62,7 +62,53 @@
   },
   "Flashcards": {
     "title": "Lectura a primera vista",
-    "description": "Leé notas en el pentagrama. Las que te cuestan aparecen más seguido."
+    "description": "Leé la nota y decí cuál es, o tocala en el violín. Las que te cuestan vuelven más seguido.",
+    "card": "Tarjeta",
+    "prompt": "¿Qué nota es?",
+    "loading": "Preparando la tarjeta…",
+    "reveal": "Mostrar respuesta",
+    "space": "Espacio",
+    "howWell": "¿Qué tan bien la sabías?",
+    "autoGrade": "Calificada según cómo la tocaste; podés cambiarla.",
+    "grade": {
+      "again": "Otra vez",
+      "hard": "Difícil",
+      "good": "Bien",
+      "easy": "Fácil"
+    },
+    "onString": "Cuerda {string}",
+    "open": "al aire",
+    "finger": "dedo {n}",
+    "position": "{position, selectordinal, other {#.ª pos.}}",
+    "playIt": "Tocala en el violín y sostenela.",
+    "heardWrong": "Eso fue {note}. Probá de nuevo.",
+    "heardCorrect": "¡Bien! {cents} ¢",
+    "giveUp": "No sé, mostrame",
+    "modeLabel": "Cómo responder",
+    "mode": {
+      "reveal": "Mostrar respuesta",
+      "play": "Responder tocando"
+    },
+    "micError": {
+      "unsupported": "El micrófono necesita HTTPS (o localhost) y un navegador compatible.",
+      "denied": "Permiso de micrófono denegado.",
+      "failed": "No se pudo abrir el micrófono."
+    },
+    "settings": "Mazo y progreso",
+    "stats": {
+      "deck": "En el mazo",
+      "mastered": "Dominadas",
+      "due": "Para repasar",
+      "accuracy": "Aciertos"
+    },
+    "strings": "Cuerdas",
+    "positions": "Posiciones",
+    "upTo": {
+      "1": "Solo 1.ª posición",
+      "3": "Hasta 3.ª posición",
+      "5": "Hasta 5.ª posición"
+    },
+    "shortcuts": "Atajos: Espacio muestra la respuesta; 1–4 califican."
   },
   "Reference": {
     "title": "Referencia",
