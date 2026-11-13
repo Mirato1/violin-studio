@@ -1,5 +1,6 @@
 import { CATALOG, CATALOG_PREFIX, findCatalogEntry, type Level } from "@/data/catalog";
 import type { Locale } from "@/i18n/config";
+import { melodyToMusicXml } from "@/lib/score/melody";
 import { scores } from "./repository";
 
 export interface LibraryItem {
@@ -56,7 +57,10 @@ export async function getOpenScore(id: string, locale: Locale): Promise<OpenScor
       id,
       title: entry.title[locale],
       composer: entry.composer,
-      source: { kind: "url", url: `/catalog/${entry.file}`, partIndex: entry.partIndex },
+      source:
+        "melody" in entry.source
+          ? { kind: "inline", musicxml: melodyToMusicXml(entry.source.melody) }
+          : { kind: "url", url: `/catalog/${entry.source.file}`, partIndex: entry.source.partIndex },
       origin: "catalog",
       level: entry.level,
       credit: entry.credit,
