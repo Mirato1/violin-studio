@@ -1,0 +1,683 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, Check, LoaderCircle, Minus, Pause, Play, Plus, Volume2, X } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import type { TimeMapEntry } from "verovio";
+import { findCatalogEntry } from "@/data/catalog";
+import { findNoteByMidi } from "@/data/violinNotes";
+import { useNotation } from "@/contexts/NotationContext";
+import { usePractice } from "@/hooks/usePractice";
+import { stringToNotation, toNotation } from "@/lib/notation";
+import { playNote } from "@/lib/audio/preview";
+import { buildTimeline, type Timeline, type TimelineNote } from "@/lib/practice/timeline";
+import { keyName } from "@/lib/score/keys";
+import { keyAlterations, keySignatureLetters, melodyToMusicXml } from "@/lib/score/melody";
+import { extractPart, noteMidis, readScoreFile, stampIds } from "@/lib/score/musicxml";
+import {
+  LETTERS,
+  analyzeScore,
+  excerptMeasures,
+  isCorrect,
+  pickQuestion,
+  type Alter,
+  type Answer,
+  type Letter,
+  type Question,
+  type QuizNote,
+  type ScoreFacts,
+} from "@/lib/theory/quiz";
+import { ScoreViewer } from "@/components/score/ScoreViewer";
+import { measureLayout, type ScoreLayout } from "@/components/score/layout";
+import type { Locale } from "@/i18n/config";
+import { cn } from "@/lib/utils";
+import { PiecePicker, type TheoryPiece } from "./PiecePicker";
+import { QuizFingerboard, type FingerboardDot } from "./QuizFingerboard";
+
+export type { TheoryPiece };
+
+const MIN_BPM = 30;
+const MAX_BPM = 200;
+const BPM_STEP = 5;
+
+const SEQUENCE_LENGTH = 4;
+const STORAGE_KEY = "violin-studio-theory";
+const ACCIDENTALS: { alter: Alter; symbol: string; id: "flat" | "natural" | "sharp" }[] = [
+  { alter: -1, symbol: "♭", id: "flat" },
+  { alter: 0, symbol: "♮", id: "natural" },
+  { alter: 1, symbol: "♯", id: "sharp" },
+];
+const SEMITONE: Record<Letter, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+/** A named note placed in the octave closest to `near` (a guess is read in the register it was asked in). */
+function guessMidi(step: Letter, alter: number, near: number) {
+  const pc = SEMITONE[step] + alter;
+  return Math.round((near - pc) / 12) * 12 + pc;
+}
+
+const accSymbol = (alter: number) => (alter === 1 ? "♯" : alter === -1 ? "♭" : "");
+
+interface Settings {
+  pieceId: string;
+  length: 1 | typeof SEQUENCE_LENGTH;
+  withAccidentals: boolean;
+}
+
+function loadSettings(fallbackId: string): Settings {
+  const defaults: Settings = { pieceId: fallbackId, length: 1, withAccidentals: true };
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? { ...defaults, ...JSON.parse(raw) } : defaults;
+  } catch {
+    return defaults;
+  }
+}
+
+async function loadPiece(id: string): Promise<string> {
+  const entry = findCatalogEntry(id);
+  if (entry) {
+    if ("melody" in entry.source) return melodyToMusicXml(entry.source.melody);
+    const res = await fetch(`/catalog/${entry.source.file}`);
+    if (!res.ok) throw new Error("not_found");
+    return extractPart(await readScoreFile(await res.arrayBuffer()), entry.source.partIndex);
+  }
+  const res = await fetch(`/api/scores/${encodeURIComponent(id)}`);
+  if (!res.ok) throw new Error("not_found");
+  return ((await res.json()) as { musicxml: string }).musicxml;
+}
+
+const segment = (on: boolean) =>
+  cn(
+    "h-9 rounded-full px-4 text-[13px] whitespace-nowrap transition-colors",
+    on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+  );
+
+export function TheoryTrainer({ pieces }: { pieces: TheoryPiece[] }) {
+  const t = useTranslations("Theory");
+  const locale = useLocale() as Locale;
+  const { notation } = useNotation();
+
+  const [settings, setSettings] = useState<Settings>(() => ({ pieceId: pieces[0]?.id ?? "", length: 1, withAccidentals: true }));
+  const [loaded, setLoaded] = useState<{ id: string; xml: string; facts: ScoreFacts } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [question, setQuestion] = useState<Question | null>(null);
+  const [answers, setAnswers] = useState<Answer[]>([]);
+  const [accidental, setAccidental] = useState<Alter>(0);
+  const [layout, setLayout] = useState<ScoreLayout | null>(null);
+  const [stats, setStats] = useState({ right: 0, total: 0, streak: 0, best: 0 });
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [timeline, setTimeline] = useState<Timeline | null>(null);
+  /** MIDI of the note sounding during playback, for the fingerboard. */
+  const [sounding, setSounding] = useState<number | null>(null);
+  /** The letter being hovered on the answer pad, previewed on the fingerboard. */
+  const [preview, setPreview] = useState<Letter | null>(null);
+  const cursorRef = useRef<HTMLSpanElement | null>(null);
+  const layoutRef = useRef<ScoreLayout | null>(null);
+  const excerptRef = useRef<string | null>(null);
+
+  // Restore the last piece and mode (browser-only, so after mount).
+  useEffect(() => {
+    const saved = loadSettings(pieces[0]?.id ?? "");
+    if (!pieces.some((p) => p.id === saved.pieceId)) saved.pieceId = pieces[0]?.id ?? "";
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration from localStorage
+    setSettings(saved);
+  }, [pieces]);
+
+  const update = (patch: Partial<Settings>) =>
+    setSettings((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Storage blocked: the choice just won't be remembered.
+      }
+      return next;
+    });
+
+  useEffect(() => {
+    if (!settings.pieceId) return;
+    let cancelled = false;
+    loadPiece(settings.pieceId).then(
+      (raw) => {
+        if (cancelled) return;
+        const xml = stampIds(raw);
+        setLoaded({ id: settings.pieceId, xml, facts: analyzeScore(xml) });
+      },
+      () => !cancelled && setFailed(settings.pieceId)
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [settings.pieceId]);
+
+  const current = loaded?.id === settings.pieceId ? loaded : null;
+
+  // Playback of the excerpt: a band follows the sounding note and the fingerboard shows where it's played.
+  const time = current?.facts.time;
+  const beat = !time ? 1 : time[1] === 8 && time[0] % 3 === 0 ? 1.5 : 4 / time[1];
+  const onFrame = useCallback((q: number, active: TimelineNote[]) => {
+    const note = q >= 0 ? active[0] : undefined;
+    const l = layoutRef.current;
+    const box = note && l?.notes.get(note.id);
+    const staff = note && l?.staves.get(l.noteMeasure.get(note.id) ?? "");
+    const el = cursorRef.current;
+    if (el) {
+      if (box && staff) {
+        el.style.opacity = "1";
+        el.style.transform = `translate(${box.x - 6}px, ${staff.y - 16}px)`;
+        el.style.width = `${box.w + 12}px`;
+        el.style.height = `${staff.h + 32}px`;
+      } else {
+        el.style.opacity = "0";
+      }
+    }
+    const midi = note?.midi ?? null;
+    setSounding((prev) => (prev === midi ? prev : midi));
+  }, []);
+  const practice = usePractice(timeline, beat, onFrame);
+  const { stop: stopPlayback } = practice;
+  const togglePlayback = useCallback(() => {
+    if (practice.playing) practice.stop();
+    else void practice.play();
+  }, [practice]);
+
+  const newQuestion = useCallback(
+    (avoid?: string) => {
+      if (!current) return;
+      stopPlayback();
+      setQuestion(pickQuestion(current.facts, settings.length, { preferAltered: settings.withAccidentals, avoid }));
+      setAnswers([]);
+      setAccidental(0);
+      setPreview(null);
+      setLayout(null);
+      setTimeline(null);
+    },
+    [current, settings.length, settings.withAccidentals, stopPlayback]
+  );
+
+  // A fresh question whenever the piece or the kind of question changes.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- derived from the loaded score
+    newQuestion();
+  }, [newQuestion]);
+
+  const excerpt = useMemo(() => {
+    if (!current || !question) return null;
+    try {
+      return excerptMeasures(current.xml, question.from, question.to);
+    } catch {
+      return null;
+    }
+  }, [current, question]);
+  useEffect(() => {
+    excerptRef.current = excerpt;
+  }, [excerpt]);
+
+  const cursor = answers.length;
+  const done = !!question && cursor >= question.notes.length;
+  const results = useMemo(
+    () => question?.notes.map((n, i) => (answers[i] ? isCorrect(n, answers[i], settings.withAccidentals) : null)) ?? [],
+    [question, answers, settings.withAccidentals]
+  );
+
+  // Colour the asked-about notes in the engraving.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || !question || !layout) return;
+    question.notes.forEach((n, i) => {
+      const el = container.querySelector(`g.note[id="${n.id}"]`);
+      if (!el) return;
+      el.classList.toggle("is-quiz-target", results[i] == null);
+      el.classList.toggle("is-quiz-current", i === cursor);
+      el.classList.toggle("is-quiz-right", results[i] === true);
+      el.classList.toggle("is-quiz-wrong", results[i] === false);
+    });
+  }, [question, layout, results, cursor]);
+
+  const noteLabel = useCallback(
+    (step: Letter, alter: number) => toNotation(step, notation) + accSymbol(alter),
+    [notation]
+  );
+
+  const submit = useCallback(
+    (step: Letter) => {
+      if (!question || done) return;
+      const note = question.notes[cursor];
+      const answer: Answer = { step, alter: settings.withAccidentals ? accidental : note.alter };
+      const next = [...answers, answer];
+      setAnswers(next);
+      setAccidental(0);
+      setPreview(null);
+      void playNote(note.midi, 0.7).catch(() => {});
+
+      if (next.length === question.notes.length) {
+        const rights = question.notes.filter((n, i) => isCorrect(n, next[i], settings.withAccidentals)).length;
+        const allRight = rights === question.notes.length;
+        setStats((s) => {
+          const streak = allRight ? s.streak + 1 : 0;
+          return { right: s.right + rights, total: s.total + question.notes.length, streak, best: Math.max(s.best, streak) };
+        });
+      }
+    },
+    [question, done, cursor, answers, accidental, settings.withAccidentals]
+  );
+
+  const listen = useCallback(() => {
+    question?.notes.forEach((n, i) => setTimeout(() => void playNote(n.midi, 0.55).catch(() => {}), i * 520));
+  }, [question]);
+
+  // Keyboard: 1–7 (or the letters, in ABC mode) answer; - 0 = pick the accidental; Enter moves on.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if ((e.target as HTMLElement | null)?.closest("input, textarea, select, [contenteditable], [role=dialog]")) return;
+      if (e.key === "p" || e.key === "P") return togglePlayback();
+      if (done) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          newQuestion(question?.notes[0].id);
+        }
+        return;
+      }
+      const digit = Number(e.key);
+      if (digit >= 1 && digit <= 7) return submit(LETTERS[digit - 1]);
+      if (notation === "abc" && /^[a-g]$/i.test(e.key)) return submit(e.key.toUpperCase() as Letter);
+      if (!settings.withAccidentals) return;
+      if (e.key === "-") setAccidental(-1);
+      else if (e.key === "0" || e.key === "n") setAccidental(0);
+      else if (e.key === "=" || e.key === "+" || e.key === "#") setAccidental(1);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [done, newQuestion, question, submit, notation, settings.withAccidentals, togglePlayback]);
+
+  const onRendered = useCallback((container: HTMLDivElement, timemap: TimeMapEntry[]) => {
+    containerRef.current = container;
+    const l = measureLayout(container);
+    layoutRef.current = l;
+    setLayout(l);
+    if (excerptRef.current) setTimeline(buildTimeline(timemap, noteMidis(excerptRef.current)));
+  }, []);
+
+  const facts = current?.facts;
+  const keyLetters = facts ? keySignatureLetters(facts.keyFifths) : [];
+  const keyAcc = facts && facts.keyFifths < 0 ? -1 : 1;
+  const keyLabel = facts ? keyName(facts.keyFifths, facts.mode, locale) : null;
+  const keyLettersLabel = keyLetters.map((l) => noteLabel(l as Letter, keyAcc)).join(" · ");
+
+  const explain = (n: QuizNote) => {
+    if (!n.reason) return null;
+    const acc = t(`accName.${n.alter === 1 ? "sharp" : n.alter === -1 ? "flat" : "natural"}`);
+    if (n.reason === "key") return t("reason.key", { acc, key: keyLabel ?? "", letters: keyLettersLabel });
+    if (n.reason === "carried") return t("reason.carried", { acc });
+    return n.alter === 0 ? t("reason.writtenNatural") : t("reason.written", { acc });
+  };
+
+  const where = (n: QuizNote) => {
+    const v = findNoteByMidi(n.midi);
+    if (!v) return t("where.outOfRange");
+    return [
+      t("where.string", { string: stringToNotation(v.string, notation) }),
+      v.finger === 0 ? t("where.open") : t("where.finger", { n: v.finger }),
+      t("where.position", { position: v.position ?? 1 }),
+    ].join(" · ");
+  };
+
+  // The fingerboard: answers so far (and wrong guesses), the letter being hovered, the note sounding.
+  const dots: FingerboardDot[] = [];
+  if (question) {
+    const multi = question.notes.length > 1;
+    question.notes.forEach((n, i) => {
+      if (results[i] == null) return;
+      const a = answers[i];
+      if (results[i] === false) {
+        dots.push({ key: `w${i}`, midi: guessMidi(a.step, a.alter, n.midi), label: noteLabel(a.step, a.alter), tone: "wrong" });
+      }
+      dots.push({ key: `a${i}`, midi: n.midi, label: noteLabel(n.step, n.alter), tone: "answer", index: multi ? i + 1 : undefined });
+    });
+    if (!done && preview) {
+      const alter = settings.withAccidentals ? accidental : keyAlterations(facts?.keyFifths ?? 0)[preview];
+      dots.push({
+        key: "preview",
+        midi: guessMidi(preview, alter, question.notes[cursor].midi),
+        label: noteLabel(preview, alter),
+        tone: "preview",
+      });
+    }
+  }
+  if (sounding != null) dots.push({ key: "sounding", midi: sounding, label: "", tone: "playing" });
+
+  const accuracy = stats.total ? Math.round((stats.right / stats.total) * 100) : null;
+  const statItems = [
+    { label: t("stats.accuracy"), value: accuracy == null ? "—" : `${accuracy} %` },
+    { label: t("stats.answered"), value: stats.total },
+    { label: t("stats.streak"), value: stats.streak },
+    { label: t("stats.best"), value: stats.best },
+  ];
+
+  return (
+    <div className="flex flex-wrap items-start gap-x-10 gap-y-8">
+      <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div role="radiogroup" aria-label={t("modeLabel")} className="flex rounded-full border p-0.5">
+            {([1, SEQUENCE_LENGTH] as const).map((len) => (
+              <button
+                key={len}
+                type="button"
+                role="radio"
+                aria-checked={settings.length === len}
+                onClick={() => update({ length: len })}
+                className={segment(settings.length === len)}
+              >
+                {len === 1 ? t("mode.single") : t("mode.sequence", { n: SEQUENCE_LENGTH })}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            aria-pressed={settings.withAccidentals}
+            onClick={() => update({ withAccidentals: !settings.withAccidentals })}
+            className={cn(
+              "flex h-10 items-center gap-2 rounded-full border px-4 text-[13px] transition-colors",
+              settings.withAccidentals ? "border-annotation bg-annotation-soft text-annotation" : "text-muted-foreground hover:bg-accent"
+            )}
+          >
+            <span aria-hidden="true" className="font-serif text-base leading-none">♯♭</span>
+            {t("accidentals")}
+          </button>
+        </div>
+
+        <section
+          aria-label={t("exercise")}
+          className="flex flex-col gap-5 border bg-sheet px-4 py-6 shadow-[0_1px_0_var(--border),0_22px_44px_-30px_oklch(21%_0.012_70/0.28)] sm:px-8 dark:shadow-none"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              {!question
+                ? " "
+                : done
+                  ? t("doneSummary", { right: results.filter(Boolean).length, total: question.notes.length })
+                  : question.notes.length === 1
+                    ? t("prompt.single")
+                    : t("prompt.sequence", { n: cursor + 1, total: question.notes.length })}
+            </p>
+            <div role="group" aria-label={t("playback")} className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={togglePlayback}
+                disabled={!timeline}
+                aria-pressed={practice.playing}
+                className="flex h-10 items-center gap-2 rounded-full border px-4 text-[13px] transition-colors hover:bg-accent disabled:opacity-50"
+              >
+                {practice.playing ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
+                {practice.playing ? t("stopExcerpt") : t("playExcerpt")}
+              </button>
+              <button
+                type="button"
+                aria-label={t("slower")}
+                onClick={() => practice.setBpm(Math.max(MIN_BPM, practice.bpm - BPM_STEP))}
+                className="flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+              >
+                <Minus className="size-4" aria-hidden="true" />
+              </button>
+              <span className="min-w-14 text-center font-mono text-xs" aria-live="polite">
+                {t("bpm", { bpm: practice.bpm })}
+              </span>
+              <button
+                type="button"
+                aria-label={t("faster")}
+                onClick={() => practice.setBpm(Math.min(MAX_BPM, practice.bpm + BPM_STEP))}
+                className="flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+              >
+                <Plus className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {failed === settings.pieceId ? (
+            <p role="alert" className="py-16 text-center text-sm text-muted-foreground">
+              {t("error")}
+            </p>
+          ) : !excerpt || !question ? (
+            <div className="flex items-center justify-center gap-2 py-24 text-sm text-muted-foreground">
+              <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+              {current && !question ? t("tooShort") : t("loading")}
+            </div>
+          ) : (
+            <ScoreViewer
+              key={excerpt}
+              xml={excerpt}
+              scale={72}
+              loadingLabel={t("loading")}
+              errorLabel={t("error")}
+              onRendered={onRendered}
+              className="score-quiz min-h-40 pb-8"
+            >
+              <span
+                ref={cursorRef}
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 left-0 rounded-sm bg-highlight opacity-0 transition-opacity"
+              />
+              {layout && <Markers layout={layout} question={question} cursor={cursor} results={results} label={noteLabel} />}
+            </ScoreViewer>
+          )}
+
+          {question && (
+            <figure className="mx-auto w-full max-w-xl">
+              <QuizFingerboard dots={dots} stringName={(s) => stringToNotation(s, notation)} title={t("fingerboard")} />
+              <figcaption className="mt-1 text-center text-xs text-muted-foreground">{t("fingerboardHint")}</figcaption>
+            </figure>
+          )}
+
+          {question && !done && (
+            <div className="flex flex-col items-center gap-3">
+              {settings.withAccidentals && (
+                <div role="radiogroup" aria-label={t("accidentalLabel")} className="flex gap-1.5">
+                  {ACCIDENTALS.map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={accidental === a.alter}
+                      aria-label={t(`accName.${a.id}`)}
+                      onClick={() => setAccidental(a.alter)}
+                      className={cn(
+                        "flex size-11 items-center justify-center rounded-full border font-serif text-xl transition-colors",
+                        accidental === a.alter ? "border-annotation bg-annotation-soft text-annotation" : "text-muted-foreground hover:bg-accent"
+                      )}
+                    >
+                      {a.symbol}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div role="group" aria-label={t("answerPad")} className="grid w-full max-w-xl grid-cols-7 gap-1.5">
+                {LETTERS.map((l, i) => (
+                  <button
+                    key={l}
+                    type="button"
+                    onClick={() => submit(l)}
+                    onPointerEnter={() => setPreview(l)}
+                    onPointerLeave={() => setPreview(null)}
+                    onFocus={() => setPreview(l)}
+                    onBlur={() => setPreview(null)}
+                    className="flex h-14 flex-col items-center justify-center rounded-md border bg-background text-base transition-colors hover:border-annotation hover:text-annotation"
+                  >
+                    <span>{noteLabel(l, settings.withAccidentals ? accidental : 0)}</span>
+                    <span aria-hidden="true" className="font-mono text-[10px] text-muted-foreground">
+                      {i + 1}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {question && done && (
+            <div className="flex flex-col gap-4">
+              <ol className="flex flex-col">
+                {question.notes.map((n, i) => {
+                  const ok = results[i];
+                  const reason = explain(n);
+                  return (
+                    <li key={n.id} className="flex gap-3 border-t py-3">
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "mt-1 flex size-5 shrink-0 items-center justify-center rounded-full",
+                          ok ? "bg-annotation-soft text-annotation" : "bg-destructive/10 text-destructive"
+                        )}
+                      >
+                        {ok ? <Check className="size-3.5" /> : <X className="size-3.5" />}
+                      </span>
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        <p className="flex flex-wrap items-baseline gap-x-3">
+                          <span className="font-serif text-3xl leading-none">
+                            {noteLabel(n.step, n.alter)}
+                            <span className="ml-0.5 font-mono text-xs text-muted-foreground">{n.octave}</span>
+                          </span>
+                          <span className="text-sm">
+                            {ok
+                              ? t("correct")
+                              : t("wrong", { answer: noteLabel(answers[i].step, settings.withAccidentals ? answers[i].alter : 0) })}
+                          </span>
+                        </p>
+                        {reason && <p className="text-sm text-muted-foreground">{reason}</p>}
+                        <p className="text-xs text-muted-foreground">{where(n)}</p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => newQuestion(question.notes[0].id)}
+                  className="flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm text-primary-foreground"
+                >
+                  {t("next")}
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </button>
+                <button type="button" onClick={listen} className="flex h-11 items-center gap-2 rounded-full border px-5 text-sm hover:bg-accent">
+                  <Volume2 className="size-4" aria-hidden="true" />
+                  {t("listen")}
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+
+      <aside aria-label={t("settings")} className="flex w-full flex-[1_1_260px] flex-col gap-8 lg:max-w-[300px]">
+        <div className="flex flex-col gap-2.5">
+          <h2 className="font-serif text-2xl leading-none">{t("piece")}</h2>
+          <PiecePicker pieces={pieces} value={settings.pieceId} onChange={(id) => update({ pieceId: id })} />
+        </div>
+
+        <dl className="grid grid-cols-2 gap-x-6">
+          {statItems.map((s) => (
+            <div key={s.label} className="flex flex-col gap-0.5 border-t py-3">
+              <dt className="text-xs text-muted-foreground">{s.label}</dt>
+              <dd className="font-mono text-2xl">{s.value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {facts && (
+          <section className="flex flex-col gap-3">
+            <h2 className="font-serif text-2xl leading-none">{t("about")}</h2>
+            <dl className="flex flex-col text-sm">
+              <div className="flex flex-col gap-0.5 border-t py-2.5">
+                <dt className="text-xs text-muted-foreground">{t("keySignature")}</dt>
+                <dd>
+                  {keyLabel ?? "—"}
+                  <span className="block text-muted-foreground">
+                    {keyLetters.length ? t("keyLetters", { letters: keyLettersLabel, count: keyLetters.length }) : t("noKeyLetters")}
+                  </span>
+                </dd>
+              </div>
+              {facts.time && (
+                <div className="flex flex-col gap-0.5 border-t py-2.5">
+                  <dt className="text-xs text-muted-foreground">{t("timeSignature")}</dt>
+                  <dd>
+                    <span className="font-mono">
+                      {facts.time[0]}/{facts.time[1]}
+                    </span>
+                    <span className="block text-muted-foreground">
+                      {t("timeExplain", { beats: facts.time[0], unit: String(facts.time[1]) })}
+                    </span>
+                  </dd>
+                </div>
+              )}
+              <div className="flex flex-col gap-0.5 border-t py-2.5">
+                <dt className="text-xs text-muted-foreground">{t("size")}</dt>
+                <dd>{t("sizeValue", { bars: facts.measureCount, notes: facts.notes.length })}</dd>
+              </div>
+            </dl>
+            <Link href={`/scores/${settings.pieceId}`} className="self-start text-sm text-annotation hover:underline">
+              {t("openScore")}
+            </Link>
+          </section>
+        )}
+
+        <p className="text-xs leading-relaxed text-muted-foreground">{t("shortcuts")}</p>
+      </aside>
+    </div>
+  );
+}
+
+/** Ring around the note being asked, and a label under each asked note (its number, then its name). */
+function Markers({
+  layout,
+  question,
+  cursor,
+  results,
+  label,
+}: {
+  layout: ScoreLayout;
+  question: Question;
+  cursor: number;
+  results: (boolean | null)[];
+  label: (step: Letter, alter: number) => string;
+}) {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+      {question.notes.map((n, i) => {
+        const box = layout.notes.get(n.id);
+        if (!box) return null;
+        const staff = layout.staves.get(layout.noteMeasure.get(n.id) ?? "");
+        const cx = box.x + box.w / 2;
+        const cy = box.y + box.h / 2;
+        const below = Math.max(staff ? staff.y + staff.h : 0, box.y + box.h) + 14;
+        const size = Math.max(box.w, box.h) + 14;
+        const result = results[i];
+        return (
+          <div key={n.id}>
+            {i === cursor && (
+              <span
+                className="absolute rounded-full border-2 border-annotation motion-safe:animate-pulse"
+                style={{ left: cx - size / 2, top: cy - size / 2, width: size, height: size }}
+              />
+            )}
+            <span
+              className={cn(
+                "absolute -translate-x-1/2 rounded px-1 font-mono text-xs whitespace-nowrap",
+                result === true && "text-annotation",
+                result === false && "text-destructive",
+                result == null && (i === cursor ? "bg-annotation text-primary-foreground" : "text-muted-foreground")
+              )}
+              style={{ left: cx, top: below }}
+            >
+              {result == null
+                ? question.notes.length > 1
+                  ? i + 1
+                  : "?"
+                : label(n.step, n.alter)}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

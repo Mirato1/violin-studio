@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, Layers, Library } from "lucide-react";
+import { BookOpen, GraduationCap, Layers, Library } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Wordmark } from "@/components/brand/Logo";
 import { NavLink } from "./NavLink";
@@ -27,6 +27,10 @@ export async function SiteHeader() {
         <NavLink href="/flashcards">
           <Layers {...iconProps} />
           {t("reading")}
+        </NavLink>
+        <NavLink href="/theory">
+          <GraduationCap {...iconProps} />
+          {t("theory")}
         </NavLink>
         <NavLink href="/reference">
           <BookOpen {...iconProps} />

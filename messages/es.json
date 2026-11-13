@@ -12,7 +12,8 @@
     "toggleTheme": "Cambiar entre tema claro y oscuro",
     "notation": "Nombres de las notas",
     "notationAbc": "ABC",
-    "notationSolfege": "Do Re Mi"
+    "notationSolfege": "Do Re Mi",
+    "theory": "Teoría"
   },
   "Library": {
     "title": "Biblioteca",
@@ -218,5 +219,82 @@
     "unmute": "Activar sonido",
     "muted": "Silencio",
     "hint": "Afecta al violín guía, el metrónomo y las notas del diapasón. Se guarda en este dispositivo."
+  },
+  "Theory": {
+    "title": "Teoría",
+    "description": "Aprendé a leer las obras que tocás sin el violín: te señalo notas de partituras reales y me decís cuáles son, con su alteración. Cada respuesta explica de dónde sale el sostenido o el bemol.",
+    "loading": "Preparando el fragmento…",
+    "error": "No se pudo abrir esta partitura.",
+    "tooShort": "Esta obra no tiene suficientes notas para este ejercicio.",
+    "exercise": "Ejercicio",
+    "prompt": {
+      "single": "¿Qué nota es la marcada?",
+      "sequence": "Nombrá las notas marcadas en orden — vas por la {n} de {total}."
+    },
+    "doneSummary": "{right} de {total} {total, plural, one {correcta} other {correctas}}.",
+    "modeLabel": "Tipo de pregunta",
+    "mode": {
+      "single": "Una nota",
+      "sequence": "Secuencia de {n}"
+    },
+    "accidentals": "Con alteraciones",
+    "accidentalLabel": "Alteración",
+    "accName": {
+      "sharp": "sostenido",
+      "flat": "bemol",
+      "natural": "becuadro"
+    },
+    "answerPad": "Nombre de la nota",
+    "correct": "Correcto",
+    "wrong": "Respondiste {answer}",
+    "reason": {
+      "key": "Lleva {acc} por la armadura: en {key} se alteran {letters}, aunque no esté escrito junto a la nota.",
+      "carried": "Lleva {acc} por una alteración anterior en el mismo compás: vale hasta la barra de compás.",
+      "written": "Lleva {acc} escrito junto a la nota.",
+      "writtenNatural": "El becuadro escrito anula la armadura o una alteración anterior."
+    },
+    "where": {
+      "string": "Cuerda {string}",
+      "open": "al aire",
+      "finger": "dedo {n}",
+      "position": "{position, selectordinal, other {#.ª pos.}}",
+      "outOfRange": "Fuera del registro del violín"
+    },
+    "next": "Siguiente",
+    "listen": "Escuchar",
+    "settings": "Obra y progreso",
+    "piece": "Obra",
+    "groups": {
+      "themes": "Temas famosos",
+      "works": "Obras del catálogo",
+      "mine": "Mis partituras"
+    },
+    "stats": {
+      "accuracy": "Aciertos",
+      "answered": "Notas",
+      "streak": "Racha",
+      "best": "Mejor racha"
+    },
+    "about": "Cómo está escrita",
+    "keySignature": "Armadura",
+    "keyLetters": "{count, plural, one {Se altera} other {Se alteran}} {letters} en toda la obra.",
+    "noKeyLetters": "Sin alteraciones en la armadura.",
+    "timeSignature": "Compás",
+    "timeExplain": "{beats} {unit, select, 1 {redondas} 2 {blancas} 4 {negras} 8 {corcheas} 16 {semicorcheas} other {tiempos}} por compás.",
+    "size": "Tamaño",
+    "sizeValue": "{bars} compases · {notes} notas",
+    "openScore": "Abrir la partitura completa",
+    "shortcuts": "Atajos: 1–7 responden (Do…Si); «-», «0» y «+» eligen ♭, ♮ y ♯; P reproduce el fragmento; Enter pasa a la siguiente.",
+    "playback": "Reproducción",
+    "playExcerpt": "Escuchar fragmento",
+    "stopExcerpt": "Detener",
+    "slower": "Más lento",
+    "faster": "Más rápido",
+    "bpm": "♩ = {bpm}",
+    "fingerboard": "Diapasón: dónde se tocan las notas",
+    "fingerboardHint": "Pasá por una nota para ver dónde se toca; las respuestas quedan marcadas y, al reproducir, se ilumina la que suena.",
+    "choosePiece": "Elegir obra",
+    "changePiece": "Cambiar de obra",
+    "choosePieceHint": "Los temas famosos son cortos y buenos para empezar; las obras del catálogo y las tuyas tienen más variedad."
   }
 }

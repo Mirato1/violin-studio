@@ -12,7 +12,8 @@
     "toggleTheme": "Switch between light and dark theme",
     "notation": "Note names",
     "notationAbc": "ABC",
-    "notationSolfege": "Do Re Mi"
+    "notationSolfege": "Do Re Mi",
+    "theory": "Theory"
   },
   "Library": {
     "title": "Library",
@@ -218,5 +219,82 @@
     "unmute": "Unmute",
     "muted": "Muted",
     "hint": "Applies to the guide violin, the metronome and fingerboard notes. Saved on this device."
+  },
+  "Theory": {
+    "title": "Theory",
+    "description": "Learn to read the pieces you play without the violin: I point at notes in real scores and you name them, accidentals included. Every answer explains where the sharp or flat comes from.",
+    "loading": "Preparing the excerpt…",
+    "error": "This score couldn’t be opened.",
+    "tooShort": "This piece doesn’t have enough notes for this exercise.",
+    "exercise": "Exercise",
+    "prompt": {
+      "single": "Which note is marked?",
+      "sequence": "Name the marked notes in order — you’re on {n} of {total}."
+    },
+    "doneSummary": "{right} of {total} correct.",
+    "modeLabel": "Question type",
+    "mode": {
+      "single": "One note",
+      "sequence": "Run of {n}"
+    },
+    "accidentals": "With accidentals",
+    "accidentalLabel": "Accidental",
+    "accName": {
+      "sharp": "sharp",
+      "flat": "flat",
+      "natural": "natural"
+    },
+    "answerPad": "Note name",
+    "correct": "Correct",
+    "wrong": "You answered {answer}",
+    "reason": {
+      "key": "It’s {acc} because of the key signature: in {key}, {letters} are altered even when nothing is written next to the note.",
+      "carried": "It’s {acc} because of an earlier accidental in the same bar: it lasts until the barline.",
+      "written": "It’s {acc}: the accidental is written next to the note.",
+      "writtenNatural": "The written natural cancels the key signature or an earlier accidental."
+    },
+    "where": {
+      "string": "{string} string",
+      "open": "open",
+      "finger": "finger {n}",
+      "position": "{position, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} pos.",
+      "outOfRange": "Outside the violin’s range"
+    },
+    "next": "Next",
+    "listen": "Listen",
+    "settings": "Piece and progress",
+    "piece": "Piece",
+    "groups": {
+      "themes": "Famous themes",
+      "works": "Catalog works",
+      "mine": "My scores"
+    },
+    "stats": {
+      "accuracy": "Accuracy",
+      "answered": "Notes",
+      "streak": "Streak",
+      "best": "Best streak"
+    },
+    "about": "How it’s written",
+    "keySignature": "Key signature",
+    "keyLetters": "{letters} {count, plural, one {is} other {are}} altered throughout the piece.",
+    "noKeyLetters": "No sharps or flats in the key signature.",
+    "timeSignature": "Time signature",
+    "timeExplain": "{beats} {unit, select, 1 {whole notes} 2 {half notes} 4 {quarter notes} 8 {eighth notes} 16 {sixteenth notes} other {beats}} per bar.",
+    "size": "Size",
+    "sizeValue": "{bars} bars · {notes} notes",
+    "openScore": "Open the full score",
+    "shortcuts": "Shortcuts: 1–7 (or the letters) answer; “-”, “0” and “+” pick ♭, ♮ and ♯; P plays the excerpt; Enter moves on.",
+    "playback": "Playback",
+    "playExcerpt": "Play excerpt",
+    "stopExcerpt": "Stop",
+    "slower": "Slower",
+    "faster": "Faster",
+    "bpm": "♩ = {bpm}",
+    "fingerboard": "Fingerboard: where the notes are played",
+    "fingerboardHint": "Hover a note to see where it’s played; answers stay marked, and during playback the sounding note lights up.",
+    "choosePiece": "Choose a piece",
+    "changePiece": "Change piece",
+    "choosePieceHint": "Famous themes are short and a good start; catalog works and your own scores have more variety."
   }
 }

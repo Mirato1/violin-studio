@@ -170,6 +170,15 @@
   color: var(--annotation);
   fill: var(--annotation);
 }
+/* Theory quizzes: the notes being asked about, then how each answer went. */
+.score-quiz .score-pages g.note.is-quiz-target {
+  color: var(--annotation);
+  fill: var(--annotation);
+}
+.score-quiz .score-pages g.note.is-quiz-wrong {
+  color: var(--destructive);
+  fill: var(--destructive);
+}
 /* The page header already names the piece and part. */
 .score-pages g.label,
 .score-pages g.labelAbbr {
