@@ -13,7 +13,8 @@ export type MidiEvent =
   | NoteOnEvent
   | NoteOffEvent
   | MetaEvent
-  | ControlChangeEvent;
+  | ControlChangeEvent
+  | ProgramChangeEvent;
 
 export interface NoteOnEvent {
   type: "noteOn";
@@ -44,4 +45,11 @@ export interface ControlChangeEvent {
   channel: number;
   controller: number;
   value: number;
+}
+
+export interface ProgramChangeEvent {
+  type: "programChange";
+  deltaTime: number;
+  channel: number;
+  program: number;
 }

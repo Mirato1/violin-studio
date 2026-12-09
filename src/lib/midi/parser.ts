@@ -1,9 +1,11 @@
+import { MidiImportError } from "./errors";
 import type { MidiFile, MidiTrack, MidiEvent } from "./types";
 
 /**
  * Custom MIDI binary parser. No external libraries.
  * Supports Format 0 and Format 1 MIDI files.
  * Robust: skips unknown chunks, handles malformed tracks gracefully.
+ * What cannot be read at all is reported as a MidiImportError.
  */
 
 function readVarLen(
@@ -56,7 +58,8 @@ function parseTrack(view: DataView, offset: number, length: number): MidiTrack {
       // Read status byte (handle running status)
       let statusByte = safeGetUint8(view, pos);
       if (statusByte & 0x80) {
-        lastStatus = statusByte;
+        // Meta and system messages cancel running status; only channel messages carry over.
+        lastStatus = statusByte < 0xf0 ? statusByte : 0;
         pos++;
       } else {
         // Running status: reuse last status, current byte is data
@@ -115,8 +118,12 @@ function parseTrack(view: DataView, offset: number, length: number): MidiTrack {
         const value = safeGetUint8(view, pos + 1);
         pos += 2;
         events.push({ type: "controlChange", deltaTime, channel, controller, value });
-      } else if (type === 0xc0 || type === 0xd0) {
-        // Program Change / Channel Pressure (1 data byte)
+      } else if (type === 0xc0) {
+        // Program Change
+        events.push({ type: "programChange", deltaTime, channel, program: safeGetUint8(view, pos) });
+        pos += 1;
+      } else if (type === 0xd0) {
+        // Channel Pressure (1 data byte)
         pos += 1;
       } else if (type === 0xa0 || type === 0xe0) {
         // Aftertouch / Pitch Bend (2 data bytes)
@@ -138,36 +145,28 @@ export function parseMidi(buffer: ArrayBuffer): MidiFile {
   const view = new DataView(buffer);
   let pos = 0;
 
-  if (view.byteLength < 14) {
-    throw new Error("File too small to be a valid MIDI file");
-  }
+  if (view.byteLength === 0) throw new MidiImportError("empty");
+  if (view.byteLength < 14) throw new MidiImportError("invalid");
 
   // Read header chunk
   const headerTag = readString(view, pos, 4);
-  if (headerTag !== "MThd") {
-    throw new Error("Invalid MIDI file: missing MThd header");
-  }
+  if (headerTag !== "MThd") throw new MidiImportError("invalid");
   pos += 4;
 
   const headerLength = view.getUint32(pos);
   pos += 4;
 
-  if (headerLength < 6) {
-    throw new Error("Invalid MIDI header length");
-  }
+  if (headerLength < 6) throw new MidiImportError("invalid");
 
   const format = view.getUint16(pos);
   const trackCount = view.getUint16(pos + 2);
   const division = view.getUint16(pos + 4);
   pos += headerLength;
 
-  if (format > 1) {
-    throw new Error("MIDI Format 2 is not supported");
-  }
-
-  if (division & 0x8000) {
-    throw new Error("SMPTE time division is not supported");
-  }
+  // Format 2 holds independent patterns, not one piece.
+  if (format === 2) throw new MidiImportError("format2");
+  // Unknown formats, and SMPTE time (frames instead of beats), cannot be turned into notation.
+  if (format > 2 || division & 0x8000 || division === 0) throw new MidiImportError("invalid");
 
   const ticksPerBeat = division;
 
@@ -187,9 +186,7 @@ export function parseMidi(buffer: ArrayBuffer): MidiFile {
     pos += chunkLength;
   }
 
-  if (tracks.length === 0) {
-    throw new Error("No valid tracks found in MIDI file");
-  }
+  if (tracks.length === 0) throw new MidiImportError("empty");
 
   return { format, trackCount: tracks.length, ticksPerBeat, tracks };
 }

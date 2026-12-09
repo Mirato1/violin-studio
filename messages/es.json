@@ -41,18 +41,35 @@
     "composers": "Compositores",
     "traditional": "Tradicional",
     "unknownComposer": "Sin compositor",
-    "allComposers": "Todos"
+    "allComposers": "Todos",
+    "aboutComposer": "Sobre {name}"
   },
   "Import": {
-    "button": "Importar MusicXML",
+    "button": "Importar MusicXML o MIDI",
     "working": "Importando…",
-    "hint": "Archivos .musicxml, .xml o .mxl. MIDI llega más adelante.",
+    "hint": "MusicXML (.musicxml, .xml, .mxl) o MIDI (.mid). En un MIDI el ritmo se reconstruye.",
     "errors": {
-      "invalid": "No se pudo leer el archivo. ¿Es un MusicXML válido?",
+      "invalid": "No se pudo leer el archivo. ¿Es un MusicXML o un MIDI válido?",
       "storage": "No se pudo guardar la partitura. Probá de nuevo.",
-      "tooLarge": "El archivo es demasiado grande (máximo 8 MB)."
+      "tooLarge": "El archivo es demasiado grande (máximo 8 MB).",
+      "midi": {
+        "empty": "El archivo MIDI está vacío.",
+        "invalid": "No se pudo leer el archivo. ¿Es un MIDI estándar (.mid)?",
+        "format2": "Este MIDI es de formato 2 (patrones sueltos) y no se puede convertir en partitura. Exportalo como formato 0 o 1.",
+        "noNotes": "Este MIDI no tiene notas para importar.",
+        "tooLarge": "El MIDI es demasiado grande (máximo 2 MB).",
+        "tooManyNotes": "Esa pista tiene demasiadas notas (máximo 20.000)."
+      }
     },
-    "untitled": "Sin título"
+    "untitled": "Sin título",
+    "midi": {
+      "choose": "Este MIDI tiene varias pistas. ¿Cuál querés importar?",
+      "hands": "Piano, las dos manos",
+      "all": "Todos los canales juntos",
+      "track": "Pista {number}",
+      "details": "{count, plural, one {# nota} other {# notas}} · {low}–{high}",
+      "cancel": "Cancelar"
+    }
   },
   "Score": {
     "back": "Volver a la biblioteca",
@@ -232,6 +249,10 @@
       "right": "Derecha",
       "left": "Izquierda",
       "none": "Ninguna"
+    },
+    "keys": {
+      "summary": "{percent} % de aciertos · {total, plural, one {# nota} other {# notas}} · {wrong, plural, one {# tecla errada} other {# teclas erradas}}",
+      "legend": "Azul: a tiempo. Naranja con ‹ o ›: antes o después de tiempo. Rojo: no la tocaste. ✕: una tecla que no está en la partitura."
     }
   },
   "Volume": {
@@ -529,7 +550,8 @@
       "add": "Agregar",
       "empty": "Todavía no hay grabaciones anotadas.",
       "remove": "Quitar la grabación de {piece}"
-    }
+    },
+    "accurate": "{percent} % de aciertos"
   },
   "Plan": {
     "title": "Plan de 3 meses",
@@ -1004,5 +1026,17 @@
     "title": "Piezas para piano",
     "description": "Primeras piezas en dos pentagramas, de la más fácil a la más difícil: una mano por vez en la posición de do, después las dos con un bajo tenido, los tres acordes principales en la izquierda y las primeras escalas.",
     "hint": "Se abren en el atril. En «Practicar» elegí qué mano toca la guía y tocá vos la otra; cuando salga, probá con las dos."
+  },
+  "Composer": {
+    "portraitOf": "Retrato de {name}",
+    "portraitCredit": "Retrato: Wikimedia Commons, dominio público",
+    "works": "Obras",
+    "worksHeading": "Obras en tu biblioteca",
+    "practised": "Practicado",
+    "minutes": "{count} min",
+    "practisedFor": "{count} min practicados",
+    "notPractised": "sin practicar",
+    "otherComposers": "Otros compositores",
+    "traditionalNote": "Canciones populares sin autor conocido, transmitidas de oído. Son un buen comienzo para leer: melodías cortas, que ya tenés en la cabeza."
   }
 }

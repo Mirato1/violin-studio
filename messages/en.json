@@ -41,18 +41,35 @@
     "composers": "Composers",
     "traditional": "Traditional",
     "unknownComposer": "No composer",
-    "allComposers": "All"
+    "allComposers": "All",
+    "aboutComposer": "About {name}"
   },
   "Import": {
-    "button": "Import MusicXML",
+    "button": "Import MusicXML or MIDI",
     "working": "Importing…",
-    "hint": ".musicxml, .xml or .mxl files. MIDI is coming later.",
+    "hint": "MusicXML (.musicxml, .xml, .mxl) or MIDI (.mid). From MIDI the rhythm is reconstructed.",
     "errors": {
-      "invalid": "Couldn’t read that file. Is it valid MusicXML?",
+      "invalid": "Could not read the file. Is it a valid MusicXML or MIDI file?",
       "storage": "Couldn’t save the score. Try again.",
-      "tooLarge": "The file is too large (8 MB max)."
+      "tooLarge": "The file is too large (8 MB max).",
+      "midi": {
+        "empty": "The MIDI file is empty.",
+        "invalid": "Could not read the file. Is it a Standard MIDI File (.mid)?",
+        "format2": "This MIDI file is format 2 (separate patterns) and cannot become a score. Export it as format 0 or 1.",
+        "noNotes": "This MIDI file has no notes to import.",
+        "tooLarge": "The MIDI file is too large (2 MB at most).",
+        "tooManyNotes": "That track has too many notes (20,000 at most)."
+      }
     },
-    "untitled": "Untitled"
+    "untitled": "Untitled",
+    "midi": {
+      "choose": "This MIDI file has several tracks. Which one do you want to import?",
+      "hands": "Piano, both hands",
+      "all": "All channels together",
+      "track": "Track {number}",
+      "details": "{count, plural, one {# note} other {# notes}} · {low}–{high}",
+      "cancel": "Cancel"
+    }
   },
   "Score": {
     "back": "Back to the library",
@@ -232,6 +249,10 @@
       "right": "Right",
       "left": "Left",
       "none": "Neither"
+    },
+    "keys": {
+      "summary": "{percent}% correct · {total, plural, one {# note} other {# notes}} · {wrong, plural, one {# wrong key} other {# wrong keys}}",
+      "legend": "Blue: on time. Orange with ‹ or ›: early or late. Red: missed. ✕: a key that is not in the score."
     }
   },
   "Volume": {
@@ -529,7 +550,8 @@
       "add": "Add",
       "empty": "No recordings noted yet.",
       "remove": "Remove the recording of {piece}"
-    }
+    },
+    "accurate": "{percent}% accurate"
   },
   "Plan": {
     "title": "Three-month plan",
@@ -1004,5 +1026,17 @@
     "title": "Piano pieces",
     "description": "First pieces on two staves, from easiest to hardest: one hand at a time in the C position, then both hands over a held bass, the three main chords in the left hand, and the first scales.",
     "hint": "They open on the music stand. Under “Practise”, choose which hand the guide plays and play the other yourself; once that works, try both."
+  },
+  "Composer": {
+    "portraitOf": "Portrait of {name}",
+    "portraitCredit": "Portrait: Wikimedia Commons, public domain",
+    "works": "Works",
+    "worksHeading": "Works in your library",
+    "practised": "Practised",
+    "minutes": "{count} min",
+    "practisedFor": "{count} min practised",
+    "notPractised": "not practised yet",
+    "otherComposers": "Other composers",
+    "traditionalNote": "Folk songs with no known author, handed down by ear. They are a good place to start reading: short tunes you already have in your head."
   }
 }
