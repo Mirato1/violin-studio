@@ -6,9 +6,9 @@ import { cn } from "@/lib/utils";
 export const KEYBOARD_LOW = 48;
 export const KEYBOARD_HIGH = 84;
 const WHITE_W = 32;
-const WHITE_H = 150;
+const WHITE_H = 136;
 const BLACK_W = 20;
-const BLACK_H = 94;
+const BLACK_H = 86;
 
 const isBlack = (midi: number) => [1, 3, 6, 8, 10].includes(midi % 12);
 

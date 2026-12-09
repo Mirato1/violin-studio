@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Check, Flame, Target, Trophy } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useNotation } from "@/contexts/NotationContext";
 import { toNotation } from "@/lib/notation";
@@ -12,6 +13,8 @@ import { useMidiInput } from "@/hooks/useMidiInput";
 import { ScoreViewer } from "@/components/score/ScoreViewer";
 import { Keyboard, type KeyTone } from "@/components/piano/Keyboard";
 import { MidiConnect } from "@/components/piano/MidiConnect";
+import { PianoTabs } from "@/components/piano/PianoTabs";
+import { PageHeader, Panel } from "@/components/layout/Page";
 import { cn } from "@/lib/utils";
 
 const STORAGE_KEY = "violin-studio-piano-reading";
@@ -51,7 +54,7 @@ function save(saved: Saved) {
 
 const segment = (on: boolean) =>
   cn(
-    "h-9 min-w-9 rounded-full px-3 text-[13px] whitespace-nowrap transition-colors",
+    "h-10 min-w-10 rounded-full px-3 text-[13px] whitespace-nowrap transition-colors",
     on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
   );
 
@@ -136,13 +139,26 @@ export function ReadingTrainer() {
     },
   ];
 
+  const result = question && answer ? answer : null;
+  const howTo = (
+    <>
+      <p>{t("rules")}</p>
+      <p>{t("hint")}</p>
+    </>
+  );
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap gap-x-8 gap-y-4">
+    <>
+      <PageHeader title={t("title")} description={t("summary")}>
+        <MidiConnect midi={midi} />
+        <PianoTabs />
+      </PageHeader>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 xl:gap-x-8">
         {groups.map((group) => (
-          <div key={group.label} className="flex flex-col gap-2">
+          <div key={group.label} className="flex items-center gap-2">
             <span className="text-sm text-muted-foreground">{group.label}</span>
-            <div role="radiogroup" aria-label={group.label} className="flex self-start rounded-full border p-0.5">
+            <div role="radiogroup" aria-label={group.label} className="flex rounded-full border bg-sheet p-0.5">
               {group.options.map((option) => (
                 <button key={option.id} type="button" role="radio" aria-checked={option.on} onClick={() => change(option.patch)} className={segment(option.on)}>
                   {option.text}
@@ -153,46 +169,80 @@ export function ReadingTrainer() {
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-12 gap-y-4">
-        <div className="flex flex-col gap-2">
-          <span className="text-sm text-muted-foreground">{t("prompt")}</span>
-          <div className="w-44 [&_.score-pages_svg]:mx-auto">
-            {question && (
-              <ScoreViewer
-                xml={pianoNotesXml([question.midi], question.flats, question.clef)}
-                scale={130}
-                fit
-                loadingLabel={t("loading")}
-                errorLabel={t("loading")}
-                className="min-h-44"
-              />
-            )}
+      <div className="grid gap-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:grid-cols-[minmax(0,5fr)_minmax(0,3fr)_minmax(0,4fr)]">
+        <Panel
+          title={t("prompt")}
+          className={cn("transition-colors duration-200", result && (result.right ? "border-annotation" : "border-destructive"))}
+        >
+          <div className="flex flex-wrap items-center gap-x-10 gap-y-3">
+            <div className="w-56 [&_.score-pages_svg]:mx-auto">
+              {question && (
+                <ScoreViewer
+                  xml={pianoNotesXml([question.midi], question.flats, question.clef)}
+                  scale={150}
+                  fit
+                  loadingLabel={t("loading")}
+                  errorLabel={t("loading")}
+                  className="min-h-40"
+                />
+              )}
+            </div>
+            <p role="status" className="flex min-h-12 min-w-0 flex-[1_1_220px] items-center">
+              {question && result && (
+                <span
+                  key={`${stats.total}`}
+                  className={cn(
+                    "flex items-center gap-3 motion-safe:animate-in motion-safe:duration-200 motion-safe:fade-in motion-safe:zoom-in-90",
+                    result.right ? "font-serif text-3xl leading-tight text-annotation" : "max-w-sm text-sm leading-relaxed text-destructive"
+                  )}
+                >
+                  {result.right && (
+                    <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-annotation text-background">
+                      <Check className="size-5" strokeWidth={2.5} />
+                    </span>
+                  )}
+                  {result.right
+                    ? t("right", { note: name(question.midi, question.flats) })
+                    : t("wrong", { note: name(question.midi, question.flats), played: name(result.midi, question.flats) })}
+                </span>
+              )}
+            </p>
           </div>
-        </div>
+        </Panel>
 
-        <div className="flex min-w-0 flex-[1_1_260px] flex-col gap-4">
-          <p role="status" className={cn("min-h-12 max-w-sm text-sm leading-relaxed", answer && !answer.right && "text-destructive")}>
-            {question && answer
-              ? answer.right
-                ? t("right", { note: name(question.midi, question.flats) })
-                : t("wrong", { note: name(question.midi, question.flats), played: name(answer.midi, question.flats) })
-              : ""}
-          </p>
-          <dl className="flex flex-wrap gap-x-8 gap-y-2 font-mono text-sm">
+        <Panel className="justify-center">
+          <dl className="grid grid-cols-3 gap-4 md:grid-cols-1">
             {(
               [
-                ["accuracy", `${stats.right} / ${stats.total}`],
-                ["streak", stats.streak],
-                ["best", stats.best],
+                ["accuracy", `${stats.right} / ${stats.total}`, Target],
+                ["streak", stats.streak, Flame],
+                ["best", stats.best, Trophy],
               ] as const
-            ).map(([label, value]) => (
-              <div key={label} className="flex flex-col gap-0.5">
-                <dt className="font-sans text-xs text-muted-foreground">{t(`stats.${label}`)}</dt>
-                <dd>{value}</dd>
+            ).map(([label, value, Icon]) => (
+              <div key={label} className="flex items-center gap-3">
+                <span aria-hidden="true" className="hidden size-9 shrink-0 items-center justify-center rounded-md bg-section-soft text-section sm:flex">
+                  <Icon className="size-[18px]" />
+                </span>
+                <div className="flex min-w-0 flex-col-reverse">
+                  <dt className="text-xs text-muted-foreground">{t(`stats.${label}`)}</dt>
+                  <dd className={cn("font-serif text-4xl leading-none tabular-nums", label === "streak" && "text-section")}>
+                    {/* The streak gives a small jump each time it grows. */}
+                    <span
+                      key={label === "streak" ? `${value}` : label}
+                      className={cn("inline-block", label === "streak" && stats.streak > 0 && "motion-safe:animate-in motion-safe:duration-200 motion-safe:zoom-in-75")}
+                    >
+                      {value}
+                    </span>
+                  </dd>
+                </div>
               </div>
             ))}
           </dl>
-        </div>
+        </Panel>
+
+        <Panel title={t("howTo")} className="hidden text-sm leading-relaxed text-muted-foreground xl:flex [&_h2]:text-foreground">
+          {howTo}
+        </Panel>
       </div>
 
       <Keyboard
@@ -206,7 +256,11 @@ export function ReadingTrainer() {
         title={t("keyboard")}
       />
 
-      <MidiConnect midi={midi} />
-    </div>
+      {/* Below the desktop width the same help folds away under the keyboard. */}
+      <details className="text-sm xl:hidden">
+        <summary className="flex min-h-10 cursor-pointer items-center text-muted-foreground hover:text-foreground">{t("howTo")}</summary>
+        <div className="flex max-w-2xl flex-col gap-2 pb-2 leading-relaxed text-muted-foreground">{howTo}</div>
+      </details>
+    </>
   );
 }
