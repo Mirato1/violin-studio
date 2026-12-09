@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Volume2 } from "lucide-react";
+import { Columns4, Volume2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ViolinNote, ViolinString } from "@/types/violin";
 import { useNotation } from "@/contexts/NotationContext";
@@ -11,6 +11,7 @@ import { KEYS, scalePitchClasses, spell } from "@/lib/violin/spelling";
 import { singleNoteXml } from "@/lib/score/singleNote";
 import { playNote } from "@/lib/audio/preview";
 import { ScoreViewer } from "@/components/score/ScoreViewer";
+import { PageHeader, PageShell } from "@/components/layout/Page";
 import { HandShape } from "@/components/reference/HandShape";
 import { Intervals } from "@/components/reference/Intervals";
 import { VerticalFingerboard, type FingerboardSelection } from "@/components/reference/VerticalFingerboard";
@@ -22,7 +23,7 @@ const MAX_MIDI = OPEN_MIDI.E + 16;
 
 const segment = (on: boolean) =>
   cn(
-    "h-9 min-w-9 rounded-full px-3 text-[13px] whitespace-nowrap transition-colors",
+    "h-10 min-w-10 rounded-full px-3 text-[13px] whitespace-nowrap transition-colors",
     on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
   );
 
@@ -85,34 +86,44 @@ export default function ReferencePage() {
   }, [selected, flats, position]);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-8">
-      <div className="max-w-2xl">
-        <h1 className="font-serif text-5xl tracking-tight">{t("title")}</h1>
-        <p className="mt-3 leading-relaxed text-muted-foreground">{t("description")}</p>
-      </div>
+    <PageShell section="reference">
+      <PageHeader title={t("title")} description={t("description")} />
 
-      <div className="flex flex-wrap items-start gap-x-12 gap-y-8">
-        <div className="w-full max-w-[420px] flex-[1_1_320px]">
-          <VerticalFingerboard
-            position={position}
-            onPosition={setPosition}
-            labels={labels}
-            scale={scale}
-            selected={selected}
-            onSelect={(s) => {
-              setSelected(s);
-              void playNote(s.midi).catch(() => {});
-            }}
-            noteName={noteName}
-            stringName={stringName}
-            describe={describe}
-            positionLabel={(p) => t("positionShort", { position: p })}
-            title={t("fingerboard")}
-          />
-        </div>
+      {/* Three tools side by side on desktop; on tablet the fingerboard spans the row above the other two. */}
+      <div className="grid items-stretch gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] xl:gap-5">
+        <section
+          aria-labelledby="fingerboard-title"
+          className="grid min-w-0 gap-x-6 gap-y-4 rounded-lg border bg-sheet p-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:grid-rows-[auto_auto_1fr] sm:p-5 md:col-span-2 xl:col-span-1"
+        >
+          <div className="flex items-center gap-3 sm:col-start-2">
+            <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-md bg-section-soft text-section">
+              <Columns4 className="size-5" />
+            </span>
+            <h2 id="fingerboard-title" className="font-serif text-2xl leading-tight">{t("fingerboard")}</h2>
+          </div>
 
-        <div className="flex min-w-0 flex-[999_1_360px] flex-col gap-8 lg:sticky lg:top-6">
-          <section aria-label={t("controls")} className="flex flex-col gap-5">
+          {/* On desktop the drawing takes the height the viewport leaves, so the page does not scroll. */}
+          <div className="mx-auto w-full max-w-[400px] sm:col-start-1 sm:row-span-3 sm:row-start-1 sm:w-[300px] md:w-[340px] xl:w-auto xl:max-w-none">
+            <VerticalFingerboard
+              className="h-auto w-full xl:h-[max(30rem,calc(100dvh-15.25rem))] xl:w-auto"
+              position={position}
+              onPosition={setPosition}
+              labels={labels}
+              scale={scale}
+              selected={selected}
+              onSelect={(s) => {
+                setSelected(s);
+                void playNote(s.midi).catch(() => {});
+              }}
+              noteName={noteName}
+              stringName={stringName}
+              describe={describe}
+              positionLabel={(p) => t("positionShort", { position: p })}
+              title={t("fingerboard")}
+            />
+          </div>
+
+          <section aria-label={t("controls")} className="flex min-w-0 flex-col gap-4 sm:col-start-2">
             <div className="flex flex-col gap-2">
               <span className="text-sm text-muted-foreground">{t("position")}</span>
               <div role="radiogroup" aria-label={t("position")} className="flex self-start rounded-full border p-0.5">
@@ -125,7 +136,7 @@ export default function ReferencePage() {
               <p className="max-w-md text-sm leading-relaxed">{t(`positionInfo.${position}`)}</p>
             </div>
 
-            <div className="flex flex-wrap gap-x-8 gap-y-5">
+            <div className="flex flex-wrap gap-x-6 gap-y-4">
               <div className="flex flex-col gap-2">
                 <span className="text-sm text-muted-foreground">{t("show")}</span>
                 <div role="radiogroup" aria-label={t("show")} className="flex self-start rounded-full border p-0.5">
@@ -142,7 +153,7 @@ export default function ReferencePage() {
                 <select
                   value={keyId}
                   onChange={(e) => setKeyId(e.target.value)}
-                  className="h-10 rounded-md border bg-sheet px-3 text-sm"
+                  className="h-11 rounded-md border bg-sheet px-3 text-sm"
                 >
                   <option value="">{t("noKey")}</option>
                   {KEYS.map((k) => (
@@ -155,15 +166,20 @@ export default function ReferencePage() {
             </div>
           </section>
 
-          <section aria-label={t("detail")} aria-live="polite" className="flex flex-col gap-4 border-t pt-6">
+          <section aria-label={t("detail")} aria-live="polite" className="flex min-w-0 flex-col gap-4 border-t pt-4 sm:col-start-2">
             {detail ? (
               <>
-                <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
-                  <div className="w-48 [&_.score-pages_svg]:mx-auto">
-                    <ScoreViewer xml={detail.xml} scale={120} fit loadingLabel={t("loading")} errorLabel={t("loading")} className="min-h-32" />
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                  <div className="w-36 shrink-0 [&_.score-pages_svg]:mx-auto">
+                    <ScoreViewer xml={detail.xml} scale={110} fit loadingLabel={t("loading")} errorLabel={t("loading")} className="min-h-28" />
                   </div>
-                  <div className="flex flex-col gap-1.5">
-                    <span className="font-serif text-6xl leading-none">{fullName(selected!.midi)}</span>
+                  <div className="flex min-w-0 flex-col gap-1.5">
+                    <span
+                      key={`${selected!.string}-${selected!.midi}`}
+                      className="font-serif text-5xl leading-none text-section motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200"
+                    >
+                      {fullName(selected!.midi)}
+                    </span>
                     <span className="text-sm text-muted-foreground">
                       {[
                         t("onString", { string: stringName(selected!.string) }),
@@ -176,7 +192,7 @@ export default function ReferencePage() {
                     <button
                       type="button"
                       onClick={() => void playNote(selected!.midi).catch(() => {})}
-                      className="mt-2 flex min-h-11 items-center gap-2 self-start rounded-full border px-4 text-sm hover:bg-accent"
+                      className="mt-1 flex min-h-11 items-center gap-2 self-start rounded-full border px-4 text-sm hover:bg-accent"
                     >
                       <Volume2 className="size-4" aria-hidden="true" />
                       {t("listen")}
@@ -186,7 +202,7 @@ export default function ReferencePage() {
 
                 {detail.ways.length > 1 && (
                   <div className="flex flex-col gap-2">
-                    <h2 className="font-serif text-2xl">{t("otherWays")}</h2>
+                    <h3 className="text-sm text-muted-foreground">{t("otherWays")}</h3>
                     <ul className="flex flex-wrap gap-1.5">
                       {detail.ways.map((w) => {
                         const current = w.string === selected!.string && (w.finger === 0 || w.position === position);
@@ -200,7 +216,7 @@ export default function ReferencePage() {
                                 if (w.finger !== 0) setPosition(w.position);
                               }}
                               className={cn(
-                                "min-h-11 rounded-full border px-3.5 text-[13px] transition-colors",
+                                "min-h-10 rounded-full border px-3 text-[13px] transition-colors",
                                 current ? "border-annotation text-annotation" : "hover:bg-accent"
                               )}
                             >
@@ -223,11 +239,11 @@ export default function ReferencePage() {
               <p className="max-w-md text-sm leading-relaxed text-muted-foreground">{t("pickHint")}</p>
             )}
           </section>
-        </div>
-      </div>
+        </section>
 
-      <HandShape />
-      <Intervals />
-    </div>
+        <HandShape />
+        <Intervals />
+      </div>
+    </PageShell>
   );
 }

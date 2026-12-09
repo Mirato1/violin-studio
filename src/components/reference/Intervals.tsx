@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Play, Square } from "lucide-react";
+import { ArrowUpDown, Play, Square } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useNotation } from "@/contexts/NotationContext";
 import { stringToNotation, toNotation } from "@/lib/notation";
@@ -18,6 +18,7 @@ import {
   type IntervalShape,
 } from "@/lib/violin/handShape";
 import { ScoreViewer } from "@/components/score/ScoreViewer";
+import { Panel } from "@/components/layout/Page";
 import { FirstPositionBoard, type BoardDot } from "@/components/violin/FirstPositionBoard";
 import { cn } from "@/lib/utils";
 
@@ -80,12 +81,17 @@ export function Intervals() {
   const notes = { from: noteName(interval.from), to: noteName(interval.to) };
 
   return (
-    <section aria-labelledby="intervals" className="flex flex-col gap-5 border-t pt-8">
-      <div className="max-w-2xl">
-        <h2 id="intervals" className="font-serif text-3xl">{t("title")}</h2>
-        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{t("description")}</p>
-      </div>
-
+    <Panel
+      aria-labelledby="intervals"
+      title={
+        <span className="flex items-center gap-3">
+          <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-md bg-section-soft text-section">
+            <ArrowUpDown className="size-5" />
+          </span>
+          <span id="intervals">{t("title")}</span>
+        </span>
+      }
+    >
       <div role="radiogroup" aria-label={t("choose")} className="flex flex-wrap gap-1.5">
         {INTERVALS.map((i) => (
           <button
@@ -98,7 +104,7 @@ export function Intervals() {
               setId(i.id);
             }}
             className={cn(
-              "min-h-11 rounded-full border px-3.5 text-sm whitespace-nowrap transition-colors",
+              "min-h-10 rounded-full border px-3 text-[13px] whitespace-nowrap transition-colors",
               i.id === id ? "border-annotation text-annotation" : "hover:bg-accent"
             )}
           >
@@ -107,8 +113,8 @@ export function Intervals() {
         ))}
       </div>
 
-      <div className="flex flex-wrap items-start gap-x-12 gap-y-6">
-        <div className="w-full max-w-[340px] flex-[1_1_280px]">
+      <div className="flex flex-wrap items-start gap-x-5 gap-y-4">
+        <div className="flex w-full max-w-[270px] flex-[1_1_220px] flex-col gap-3">
           <FirstPositionBoard
             dots={dots}
             arrow={interval}
@@ -120,26 +126,6 @@ export function Intervals() {
             describe={(dot) => `${where(dot)}: ${dot.name ?? ""}`}
             title={t("board", { interval: name, ...notes })}
           />
-        </div>
-
-        <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-4">
-          <div>
-            <span className="font-serif text-4xl leading-none">{name}</span>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              {t("example", { ...notes, whereFrom: where(interval.from), whereTo: where(interval.to) })}
-            </p>
-          </div>
-          <div role="img" aria-label={t("staff", notes)} className="w-52 [&_.score-pages_svg]:mx-auto">
-            <ScoreViewer key={interval.id} xml={intervalXml(interval)} scale={110} fit loadingLabel={t("loading")} errorLabel={t("loading")} className="min-h-32" />
-          </div>
-          <dl className="flex max-w-md flex-col gap-3 text-sm leading-relaxed">
-            {(["hand", "paper"] as const).map((aspect) => (
-              <div key={aspect} className="flex flex-col gap-0.5">
-                <dt className="text-muted-foreground">{t(`${aspect}Title`)}</dt>
-                <dd>{t(`${aspect}.${interval.id}`)}</dd>
-              </div>
-            ))}
-          </dl>
           <button
             type="button"
             onClick={step != null ? stop : listen}
@@ -149,7 +135,35 @@ export function Intervals() {
             {step != null ? t("stop") : t("listen")}
           </button>
         </div>
+
+        <div className="flex min-w-0 flex-[1_1_150px] flex-col gap-3">
+          <div>
+            <span className="font-serif text-4xl leading-none text-section">{name}</span>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              {t("example", { ...notes, whereFrom: where(interval.from), whereTo: where(interval.to) })}
+            </p>
+          </div>
+          <div role="img" aria-label={t("staff", notes)} className="w-40 [&_.score-pages_svg]:mx-auto">
+            <ScoreViewer key={interval.id} xml={intervalXml(interval)} scale={100} fit loadingLabel={t("loading")} errorLabel={t("loading")} className="min-h-24" />
+          </div>
+        </div>
       </div>
-    </section>
+
+      <dl className="flex flex-col gap-2.5 border-t pt-3 text-sm leading-relaxed">
+        {(["hand", "paper"] as const).map((aspect) => (
+          <div key={aspect} className="flex flex-col gap-0.5">
+            <dt className="text-muted-foreground">{t(`${aspect}Title`)}</dt>
+            <dd>{t(`${aspect}.${interval.id}`)}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <details className="group mt-auto border-t pt-3 text-sm">
+        <summary className="cursor-pointer rounded-sm py-2.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+          {t("help")}
+        </summary>
+        <p className="pb-1 leading-relaxed">{t("description")}</p>
+      </details>
+    </Panel>
   );
 }

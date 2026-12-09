@@ -42,7 +42,10 @@ export function VerticalFingerboard({
   describe,
   positionLabel,
   title,
+  className,
 }: {
+  /** Sizing of the drawing; by default it fills the width of its container. */
+  className?: string;
   position: PositionNumber;
   onPosition: (p: PositionNumber) => void;
   labels: "notes" | "fingers";
@@ -67,7 +70,7 @@ export function VerticalFingerboard({
   };
 
   return (
-    <svg viewBox={`0 0 ${W} ${BOTTOM + 24}`} className="h-auto w-full select-none" role="group" aria-label={title}>
+    <svg viewBox={`0 0 ${W} ${BOTTOM + 24}`} className={cn("aspect-[380/884] select-none", className ?? "h-auto w-full")} role="group" aria-label={title}>
       {/* Board */}
       <rect x={BOARD_LEFT} y={NUT} width={BOARD_RIGHT - BOARD_LEFT} height={BOTTOM - NUT} rx={6} className="fill-tray" />
       <rect x={BOARD_LEFT} y={bandTop} width={BOARD_RIGHT - BOARD_LEFT} height={bandBottom - bandTop} className="fill-annotation-soft" />
@@ -92,7 +95,7 @@ export function VerticalFingerboard({
             className="cursor-pointer outline-none [&:focus-visible>rect]:stroke-ring"
           >
             <rect x={6} y={y - 15} width={74} height={30} rx={15} strokeWidth={2} className={active ? "fill-annotation stroke-transparent" : "fill-transparent stroke-transparent"} />
-            <text x={43} y={y + 4} textAnchor="middle" className={cn("font-mono text-[12px]", active ? "fill-sheet" : "fill-muted-foreground")}>
+            <text x={43} y={y + 4} textAnchor="middle" className={cn("font-mono text-[13px] transition-colors motion-reduce:transition-none", active ? "fill-sheet" : "fill-muted-foreground")}>
               {positionLabel(p)}
             </text>
           </g>
@@ -102,7 +105,7 @@ export function VerticalFingerboard({
       {/* Strings */}
       {STRINGS.map((s, i) => (
         <g key={s}>
-          <text x={stringX(i)} y={18} textAnchor="middle" className="fill-muted-foreground font-mono text-[12px]">
+          <text x={stringX(i)} y={18} textAnchor="middle" className="fill-muted-foreground font-mono text-[13px]">
             {stringName(s)}
           </text>
           <line x1={stringX(i)} x2={stringX(i)} y1={NUT} y2={BOTTOM} strokeWidth={3 - i * 0.55} className="stroke-staff-line" />
@@ -165,7 +168,7 @@ export function VerticalFingerboard({
                 y={y + 4}
                 textAnchor="middle"
                 className={cn(
-                  "font-mono text-[11px] font-medium",
+                  "font-mono text-[12px] font-medium",
                   isSelected ? "fill-sheet" : scale && inScale ? "fill-annotation" : "fill-foreground"
                 )}
               >

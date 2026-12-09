@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Play, Square } from "lucide-react";
+import { Hand, Play, Square } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Locale } from "@/i18n/config";
 import { useNotation } from "@/contexts/NotationContext";
@@ -10,6 +10,7 @@ import { keyName } from "@/lib/score/keys";
 import { keySignatureLetters } from "@/lib/score/melody";
 import { playNote } from "@/lib/audio/preview";
 import { HAND_KEYS, OPEN_STRINGS, STRING_LETTERS, nameInKey, scalePath, stringShape } from "@/lib/violin/handShape";
+import { Panel } from "@/components/layout/Page";
 import { FirstPositionBoard, type BoardDot } from "@/components/violin/FirstPositionBoard";
 import { cn } from "@/lib/utils";
 
@@ -81,13 +82,20 @@ export function HandShape() {
 
   const signature = keySignatureLetters(key.fifths).map((letter) => toNotation(letter, notation) + (key.fifths > 0 ? "♯" : "♭"));
 
-  return (
-    <section aria-labelledby="hand-shape" className="flex flex-col gap-5 border-t pt-8">
-      <div className="max-w-2xl">
-        <h2 id="hand-shape" className="font-serif text-3xl">{t("title")}</h2>
-        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{t("description")}</p>
-      </div>
+  const name = keyName(key.fifths, "major", locale);
 
+  return (
+    <Panel
+      aria-labelledby="hand-shape"
+      title={
+        <span className="flex items-center gap-3">
+          <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-md bg-section-soft text-section">
+            <Hand className="size-5" />
+          </span>
+          <span id="hand-shape">{t("title")}</span>
+        </span>
+      }
+    >
       <div role="radiogroup" aria-label={t("key")} className="flex flex-wrap gap-1.5">
         {HAND_KEYS.map((k) => (
           <button
@@ -100,7 +108,7 @@ export function HandShape() {
               setKeyId(k.id);
             }}
             className={cn(
-              "min-h-11 rounded-full border px-3.5 text-sm whitespace-nowrap transition-colors",
+              "min-h-10 rounded-full border px-3 text-[13px] whitespace-nowrap transition-colors",
               k.id === keyId ? "border-annotation text-annotation" : "hover:bg-accent"
             )}
           >
@@ -109,8 +117,8 @@ export function HandShape() {
         ))}
       </div>
 
-      <div className="flex flex-wrap items-start gap-x-12 gap-y-6">
-        <div className="w-full max-w-[340px] flex-[1_1_280px]">
+      <div className="flex flex-wrap items-start gap-x-5 gap-y-4">
+        <div className="flex w-full max-w-[270px] flex-[1_1_220px] flex-col gap-3">
           <FirstPositionBoard
             dots={dots}
             close={close}
@@ -120,23 +128,31 @@ export function HandShape() {
             }}
             stringName={stringName}
             describe={(dot) => t("dot", { string: stringName(dot.string), finger: dot.label, note: dot.name ?? "" })}
-            title={t("board", { key: keyName(key.fifths, "major", locale) ?? "" })}
+            title={t("board", { key: name ?? "" })}
           />
+          <button
+            type="button"
+            onClick={step != null ? stop : playScale}
+            className="flex min-h-11 items-center gap-2 self-start rounded-full border px-4 text-sm hover:bg-accent"
+          >
+            {step != null ? <Square className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
+            {step != null ? t("stop") : t("playScale")}
+          </button>
         </div>
 
-        <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-4">
+        <div className="flex min-w-0 flex-[1_1_150px] flex-col gap-3">
           <div>
-            <span className="font-serif text-4xl leading-none">{keyName(key.fifths, "major", locale)}</span>
+            <span className="font-serif text-4xl leading-none text-section">{name}</span>
             <p className="mt-1.5 text-sm text-muted-foreground">
               {signature.length ? t("signature", { count: signature.length, notes: signature.join(", ") }) : t("noSignature")}
             </p>
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5 border-t pt-3">
             <h3 className="text-sm text-muted-foreground">{t("closeTitle")}</h3>
             <ul className="flex flex-col gap-1 text-sm">
               {shapes.map((shape, string) => (
-                <li key={string} className="flex gap-3">
-                  <span className="w-10 shrink-0 font-serif text-lg leading-tight">{stringName(string)}</span>
+                <li key={string} className="flex items-baseline gap-2">
+                  <span className="w-9 shrink-0 font-serif text-lg leading-tight">{stringName(string)}</span>
                   <span>
                     {shape.close.length
                       ? shape.close.map(([a, b]) => (a === 0 ? t("lowFirst") : t("pair", { a, b }))).join(" · ")
@@ -146,17 +162,18 @@ export function HandShape() {
               ))}
             </ul>
           </div>
-          <button
-            type="button"
-            onClick={step != null ? stop : playScale}
-            className="flex min-h-11 items-center gap-2 self-start rounded-full border px-4 text-sm hover:bg-accent"
-          >
-            {step != null ? <Square className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
-            {step != null ? t("stop") : t("playScale")}
-          </button>
-          <p className="max-w-md text-sm leading-relaxed">{t("how")}</p>
         </div>
       </div>
-    </section>
+
+      <details className="group mt-auto border-t pt-3 text-sm">
+        <summary className="cursor-pointer rounded-sm py-2.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+          {t("help")}
+        </summary>
+        <div className="flex flex-col gap-2 pb-1 leading-relaxed">
+          <p>{t("description")}</p>
+          <p>{t("how")}</p>
+        </div>
+      </details>
+    </Panel>
   );
 }
