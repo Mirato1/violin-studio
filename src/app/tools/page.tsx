@@ -21,6 +21,7 @@ import {
   toggleMetronome,
   toggleString,
 } from "@/lib/audio/tools";
+import { Tuner } from "@/components/tools/Tuner";
 import { cn } from "@/lib/utils";
 
 /** G3 up to F#4: one of each pitch class, starting on the violin's lowest note. */
@@ -164,6 +165,8 @@ export default function ToolsPage() {
         </div>
         <p className="max-w-2xl text-sm leading-relaxed">{t("metronome.how")}</p>
       </section>
+
+      <Tuner />
 
       <section aria-labelledby="tools-strings" className="flex flex-col gap-4 border-t pt-6">
         <div className="max-w-2xl">
