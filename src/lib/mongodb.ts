@@ -1,3 +1,4 @@
+import dns from "node:dns";
 import mongoose from "mongoose";
 
 const MONGODB_URI = process.env.MONGODB_URI!;
@@ -13,6 +14,29 @@ const cached: MongooseCache = (global as Record<string, unknown>).__mongoose as 
 };
 (global as Record<string, unknown>).__mongoose = cached;
 
+/** Public resolvers used only when the machine's own DNS refuses SRV lookups. */
+const FALLBACK_DNS = ["1.1.1.1", "8.8.8.8"];
+
+/**
+ * `mongodb+srv://` addresses are found through a DNS SRV query. Some local resolvers
+ * (a 127.0.0.1 proxy from a VPN or an ad blocker, for instance) refuse those queries
+ * from Node even though the rest of the system resolves fine.
+ */
+const srvLookupRefused = (error: unknown) => {
+  const e = error as { code?: string; syscall?: string } | null;
+  return e?.syscall === "querySrv" && (e.code === "ECONNREFUSED" || e.code === "ETIMEOUT" || e.code === "ESERVFAIL");
+};
+
+async function connect(): Promise<typeof mongoose> {
+  try {
+    return await mongoose.connect(MONGODB_URI);
+  } catch (error) {
+    if (!srvLookupRefused(error)) throw error;
+    dns.setServers(FALLBACK_DNS);
+    return mongoose.connect(MONGODB_URI);
+  }
+}
+
 export default async function dbConnect(): Promise<typeof mongoose> {
   if (cached.conn) return cached.conn;
 
@@ -20,10 +44,13 @@ export default async function dbConnect(): Promise<typeof mongoose> {
     throw new Error("Please define the MONGODB_URI environment variable in .env.local");
   }
 
-  if (!cached.promise) {
-    cached.promise = mongoose.connect(MONGODB_URI).then((m) => m);
+  cached.promise ??= connect();
+  try {
+    cached.conn = await cached.promise;
+  } catch (error) {
+    // Don't keep a failed attempt: the next request should try again (the network may be back).
+    cached.promise = null;
+    throw error;
   }
-
-  cached.conn = await cached.promise;
   return cached.conn;
 }
