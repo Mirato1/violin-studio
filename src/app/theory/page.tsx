@@ -44,7 +44,7 @@ export default async function TheoryPage() {
         <h1 className="font-serif text-5xl tracking-tight">{t("title")}</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">{t("description")}</p>
       </div>
-      <TheoryTabs label={tabs("label")} names={tabs("names")} fingers={tabs("fingers")} />
+      <TheoryTabs label={tabs("label")} names={tabs("names")} fingers={tabs("fingers")} rhythm={tabs("rhythm")} />
       <TheoryTrainer pieces={[...catalog, ...mine]} />
     </div>
   );

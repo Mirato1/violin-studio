@@ -17,7 +17,7 @@ export default async function FingersPage() {
         <h1 className="font-serif text-5xl tracking-tight">{t("title")}</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">{t("description")}</p>
       </div>
-      <TheoryTabs label={t("tabs.label")} names={t("tabs.names")} fingers={t("tabs.fingers")} />
+      <TheoryTabs label={t("tabs.label")} names={t("tabs.names")} fingers={t("tabs.fingers")} rhythm={t("tabs.rhythm")} />
       <FingerTrainer />
     </div>
   );

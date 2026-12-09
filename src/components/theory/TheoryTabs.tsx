@@ -4,12 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-/** Switch between the two reading drills under /theory. */
-export function TheoryTabs({ label, names, fingers }: { label: string; names: string; fingers: string }) {
+/** Switch between the reading drills under /theory. */
+export function TheoryTabs({ label, names, fingers, rhythm }: { label: string; names: string; fingers: string; rhythm: string }) {
   const pathname = usePathname();
   const tabs = [
     { href: "/theory", text: names },
     { href: "/theory/fingers", text: fingers },
+    { href: "/theory/rhythm", text: rhythm },
   ];
   return (
     <nav aria-label={label} className="flex self-start rounded-full border p-0.5">
