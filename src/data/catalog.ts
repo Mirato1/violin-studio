@@ -62,6 +62,7 @@ export const CATALOG: CatalogEntry[] = [
     credit: "© 2014 Michael Scott Cuthbert, CC BY · music21 corpus",
   },
   ...famousThemes(),
+  ...tunes(),
 ];
 
 /** Famous themes, short enough to read in a sitting; violin-friendly keys where the original isn't. */
@@ -203,6 +204,296 @@ function famousThemes(): CatalogEntry[] {
           bars:
             "E5s D#5s | E5s D#5s E5s B4s D5s C5s | A4e rs C4s E4s A4s | B4e rs E4s G#4s B4s | C5e rs E4s E5s D#5s | " +
             "E5s D#5s E5s B4s D5s C5s | A4e rs C4s E4s A4s | B4e rs E4s C5s B4s | A4q.",
+        },
+      },
+    },
+  ];
+}
+
+/**
+ * Songs and short pieces for reading practice, roughly from easiest to hardest:
+ * first the D and A strings in first position, then pickups, the G string and accidentals.
+ */
+function tunes(): CatalogEntry[] {
+  const jingleOpening = "F#4q F#4q F#4h | F#4q F#4q F#4h | F#4q A4q D4q. E4e | F#4w | ";
+  const langSyneEnd = "D5q. B4e B4q G4q | A4q. G4e A4q B4q | G4q. E4e E4q D4q | ";
+  const susannaLine = "C#5q E5q E5q. F#5e | E5q C#5q A4q. B4e | C#5q C#5q B4q ";
+  const springPhrase =
+    "G#5e G#5e G#5e F#5s E5s B5q. B5s A5s | G#5e G#5e G#5e F#5s E5s B5q. B5s A5s | G#5e A5s B5s A5e G#5e F#5e D#5e ";
+
+  return [
+    {
+      slug: "mary-had-a-little-lamb",
+      title: { es: "Mary tenía un corderito", en: "Mary Had a Little Lamb" },
+      composer: "Tradicional",
+      level: "beginner",
+      source: {
+        melody: {
+          fifths: 3,
+          mode: "major",
+          time: [4, 4],
+          tempo: 96,
+          bars:
+            "C#5q B4q A4q B4q | C#5q C#5q C#5h | B4q B4q B4h | C#5q E5q E5h | " +
+            "C#5q B4q A4q B4q | C#5q C#5q C#5q C#5q | B4q B4q C#5q B4q | A4w",
+        },
+      },
+    },
+    {
+      slug: "haenschen-klein",
+      title: { es: "Hänschen klein", en: "Hänschen klein (Lightly Row)" },
+      composer: "Tradicional alemana",
+      level: "beginner",
+      source: {
+        melody: {
+          fifths: 2,
+          mode: "major",
+          time: [4, 4],
+          tempo: 88,
+          bars:
+            "A4q F#4q F#4h | G4q E4q E4h | D4q E4q F#4q G4q | A4q A4q A4h | " +
+            "A4q F#4q F#4h | G4q E4q E4h | D4q F#4q A4q A4q | D4w | " +
+            "E4q E4q E4q E4q | E4q F#4q G4h | F#4q F#4q F#4q F#4q | F#4q G4q A4h | " +
+            "A4q F#4q F#4h | G4q E4q E4h | D4q F#4q A4q A4q | D4w",
+        },
+      },
+    },
+    {
+      slug: "go-tell-aunt-rhody",
+      title: { es: "Go Tell Aunt Rhody", en: "Go Tell Aunt Rhody" },
+      composer: "Tradicional",
+      level: "beginner",
+      source: {
+        melody: {
+          fifths: 3,
+          mode: "major",
+          time: [4, 4],
+          tempo: 88,
+          bars:
+            "C#5q C#5e B4e A4q A4q | B4q B4q D5e C#5e B4q | E5q E5e D5e C#5q C#5q | B4e A4e B4e C#5e A4h",
+        },
+      },
+    },
+    {
+      slug: "frere-jacques",
+      title: { es: "Frère Jacques", en: "Frère Jacques" },
+      composer: "Tradicional francesa",
+      level: "beginner",
+      source: {
+        melody: {
+          fifths: 2,
+          mode: "major",
+          time: [4, 4],
+          tempo: 88,
+          bars:
+            "D4q E4q F#4q D4q | D4q E4q F#4q D4q | F#4q G4q A4h | F#4q G4q A4h | " +
+            "A4e B4e A4e G4e F#4q D4q | A4e B4e A4e G4e F#4q D4q | D4q A3q D4h | D4q A3q D4h",
+        },
+      },
+    },
+    {
+      slug: "jingle-bells",
+      title: { es: "Jingle Bells (estribillo)", en: "Jingle Bells (chorus)" },
+      composer: "James Lord Pierpont",
+      level: "beginner",
+      theme: true,
+      source: {
+        melody: {
+          fifths: 2,
+          mode: "major",
+          time: [4, 4],
+          tempo: 108,
+          bars:
+            jingleOpening +
+            "G4q G4q G4q. G4e | G4q F#4q F#4q F#4e F#4e | F#4q E4q E4q F#4q | E4h A4h | " +
+            jingleOpening +
+            "G4q G4q G4q. G4e | G4q F#4q F#4q F#4e F#4e | A4q A4q G4q E4q | D4w",
+        },
+      },
+    },
+    {
+      slug: "dvorak-largo",
+      title: { es: "Sinfonía n.º 9 «Del Nuevo Mundo» — Largo (tema)", en: "Symphony No. 9 “From the New World” — Largo (theme)" },
+      composer: "Antonín Dvořák",
+      level: "beginner",
+      theme: true,
+      source: {
+        melody: {
+          fifths: 2,
+          mode: "major",
+          time: [4, 4],
+          tempo: 60,
+          bars:
+            "F#4q. A4e A4h | F#4q. E4e D4h | E4q. F#4e A4q. F#4e | E4w | " +
+            "F#4q. A4e A4h | F#4q. E4e D4h | E4q F#4q E4q. D4e | D4w",
+        },
+      },
+    },
+    {
+      slug: "happy-birthday",
+      title: { es: "Cumpleaños feliz", en: "Happy Birthday to You" },
+      composer: "Patty y Mildred Hill",
+      level: "beginner",
+      source: {
+        melody: {
+          fifths: 1,
+          mode: "major",
+          time: [3, 4],
+          tempo: 100,
+          bars:
+            "D4e. D4s | E4q D4q G4q | F#4h D4e. D4s | E4q D4q A4q | G4h D4e. D4s | " +
+            "D5q B4q G4q | F#4q E4q C5e. C5s | B4q G4q A4q | G4h",
+        },
+      },
+    },
+    {
+      slug: "amazing-grace",
+      title: { es: "Amazing Grace", en: "Amazing Grace" },
+      composer: "Tradicional («New Britain»)",
+      level: "beginner",
+      source: {
+        melody: {
+          fifths: 2,
+          mode: "major",
+          time: [3, 4],
+          tempo: 80,
+          bars:
+            "A3q | D4h F#4e D4e | F#4h E4q | D4h B3q | A3h A3q | D4h F#4e D4e | F#4h E4e F#4e | A4h.~ | A4h F#4q | " +
+            "A4h F#4e D4e | F#4h E4q | D4h B3q | A3h A3q | D4h F#4e D4e | F#4h E4q | D4h.~ | D4h",
+        },
+      },
+    },
+    {
+      slug: "oh-susanna",
+      title: { es: "Oh! Susanna", en: "Oh! Susanna" },
+      composer: "Stephen Foster",
+      level: "beginner",
+      source: {
+        melody: {
+          fifths: 3,
+          mode: "major",
+          time: [4, 4],
+          tempo: 108,
+          bars:
+            "A4e B4e | " +
+            susannaLine +
+            "A4q | B4h. A4e B4e | " +
+            susannaLine +
+            "B4q | A4h. rq | " +
+            "D5h D5h | F#5q F#5h F#5q | E5q E5q C#5q A4q | B4h. A4e B4e | " +
+            susannaLine +
+            "B4q | A4h.",
+        },
+      },
+    },
+    {
+      slug: "auld-lang-syne",
+      title: { es: "Auld Lang Syne", en: "Auld Lang Syne" },
+      composer: "Tradicional escocesa",
+      level: "beginner",
+      source: {
+        melody: {
+          fifths: 1,
+          mode: "major",
+          time: [4, 4],
+          tempo: 92,
+          bars:
+            "D4q | G4q. G4e G4q B4q | A4q. G4e A4q B4q | G4q. G4e B4q D5q | E5h. E5q | " +
+            langSyneEnd +
+            "G4h. E5q | " +
+            "D5q. B4e B4q G4q | A4q. G4e A4q E5q | D5q. B4e B4q D5q | E5h. E5q | " +
+            langSyneEnd +
+            "G4h.",
+        },
+      },
+    },
+    {
+      slug: "silent-night",
+      title: { es: "Noche de paz", en: "Silent Night" },
+      composer: "Franz Xaver Gruber",
+      level: "beginner",
+      source: {
+        melody: {
+          fifths: 2,
+          mode: "major",
+          time: [3, 4],
+          tempo: 84,
+          bars:
+            "A4q. B4e A4q | F#4h. | A4q. B4e A4q | F#4h. | E5h E5q | C#5h. | D5h D5q | A4h. | " +
+            "B4h B4q | D5q. C#5e B4q | A4q. B4e A4q | F#4h. | B4h B4q | D5q. C#5e B4q | A4q. B4e A4q | F#4h. | " +
+            "E5h E5q | G5q. E5e C#5q | D5h. | F#5h. | D5q A4q F#4q | A4q. G4e E4q | D4h.~ | D4h.",
+        },
+      },
+    },
+    {
+      slug: "offenbach-can-can",
+      title: { es: "Orfeo en los infiernos — Cancán (tema)", en: "Orpheus in the Underworld — Can-can (theme)" },
+      composer: "Jacques Offenbach",
+      level: "beginner",
+      theme: true,
+      source: {
+        melody: {
+          fifths: 2,
+          mode: "major",
+          time: [4, 4],
+          tempo: 132,
+          bars:
+            "D4h E4e G4e F#4e E4e | A4q A4q A4e B4e F#4e G4e | E4q E4q E4e G4e F#4e E4e | D4e D5e C#5e B4e A4e G4e F#4e E4e | " +
+            "D4h E4e G4e F#4e E4e | A4q A4q A4e B4e F#4e G4e | E4q E4q E4e G4e F#4e E4e | D4e A4e E4e F#4e D4q rq",
+        },
+      },
+    },
+    {
+      slug: "greensleeves",
+      title: { es: "Greensleeves", en: "Greensleeves" },
+      composer: "Tradicional inglesa",
+      level: "intermediate",
+      source: {
+        melody: {
+          fifths: 0,
+          mode: "minor",
+          time: [3, 4],
+          tempo: 88,
+          bars:
+            "A4q | C5h D5q | E5q. F5e E5q | D5h B4q | G4q. A4e B4q | C5h A4q | A4q. G#4e A4q | B4h G#4q | E4h A4q | " +
+            "C5h D5q | E5q. F5e E5q | D5h B4q | G4q. A4e B4q | C5q. B4e A4q | G#4q. F#4e G#4q | A4h. | A4h rq | " +
+            "G5h. | G5q. F5e E5q | D5h B4q | G4q. A4e B4q | C5h A4q | A4q. G#4e A4q | B4h G#4q | E4h. | " +
+            "G5h. | G5q. F5e E5q | D5h B4q | G4q. A4e B4q | C5q. B4e A4q | G#4q. F#4e G#4q | A4h. | A4h",
+        },
+      },
+    },
+    {
+      slug: "string-crossing-study",
+      title: { es: "Estudio de cruces de cuerda", en: "String-crossing study" },
+      composer: "Violin Studio",
+      level: "intermediate",
+      source: {
+        melody: {
+          fifths: 2,
+          mode: "major",
+          time: [4, 4],
+          tempo: 72,
+          bars:
+            "D4e F#4e A4e D5e F#5e D5e A4e F#4e | G4e B4e D5e G5e B5e G5e D5e B4e | " +
+            "E4e A4e C#5e E5e A5e E5e C#5e A4e | D4e F#4e A4e D5e F#5q D5q | " +
+            "B4e D5e F#5e D5e B4e D5e F#5e D5e | A4e C#5e E5e C#5e A4e C#5e E5e C#5e | " +
+            "G4e B4e D5e B4e E4e A4e C#5e A4e | D5h D4h",
+        },
+      },
+    },
+    {
+      slug: "vivaldi-spring",
+      title: { es: "Las cuatro estaciones — La primavera, I (tema)", en: "The Four Seasons — Spring, I (theme)" },
+      composer: "Antonio Vivaldi",
+      level: "intermediate",
+      theme: true,
+      source: {
+        melody: {
+          fifths: 4,
+          mode: "major",
+          time: [4, 4],
+          tempo: 96,
+          bars: "E5e | " + springPhrase + "B4e E5e | " + springPhrase + "B4e",
         },
       },
     },
