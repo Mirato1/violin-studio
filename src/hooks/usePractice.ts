@@ -42,6 +42,8 @@ export function usePractice(timeline: Timeline | null, beat: number, onFrame: (q
   const [loop, setLoopState] = useState<LoopRange | null>(null);
   const [metronome, setMetronome] = useState(false);
   const [reference, setReference] = useState(true);
+  const [countIn, setCountIn] = useState(true);
+  const [count, setCount] = useState<number | null>(null);
   const [trainer, setTrainer] = useState<Trainer>({ enabled: false, target: 120, step: 4 });
   const [repetitions, setRepetitions] = useState(0);
   const [listening, setListening] = useState(false);
@@ -156,6 +158,7 @@ export function usePractice(timeline: Timeline | null, beat: number, onFrame: (q
       setPlaying(false);
       samples.current.forEach((_, id) => finishNote(id));
     });
+    engine.onCount(setCount);
     engine.onLoop(() => {
       samples.current.forEach((_, id) => finishNote(id));
       judged.current.clear();
@@ -181,13 +184,15 @@ export function usePractice(timeline: Timeline | null, beat: number, onFrame: (q
     const quarters = loopQuarters(range);
     engine.setLoop(quarters);
     judged.current.clear();
-    engine.play(quarters?.start ?? 0);
+    engine.play(quarters?.start ?? 0, countIn);
     setPlaying(true);
-  }, [ensureEngine, beat, metronome, reference, loopQuarters]);
+  }, [ensureEngine, beat, metronome, reference, countIn, loopQuarters]);
 
   const pause = useCallback(() => {
     engineRef.current?.pause();
     setPlaying(false);
+    // Pausing during the count-in cancels the start, so the cursor goes back too.
+    if (!engineRef.current?.paused) state.current.onFrame(-1, []);
   }, []);
 
   const stop = useCallback(() => {
@@ -243,6 +248,9 @@ export function usePractice(timeline: Timeline | null, beat: number, onFrame: (q
     setMetronome,
     reference,
     setReference,
+    countIn,
+    setCountIn,
+    count,
     trainer,
     setTrainer,
     repetitions,

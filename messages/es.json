@@ -13,7 +13,9 @@
     "notation": "Nombres de las notas",
     "notationAbc": "ABC",
     "notationSolfege": "Do Re Mi",
-    "theory": "Teoría"
+    "theory": "Teoría",
+    "tools": "Herramientas",
+    "piano": "Piano"
   },
   "Library": {
     "title": "Biblioteca",
@@ -209,7 +211,10 @@
       "unsupported": "El micrófono necesita HTTPS (o localhost) y un navegador compatible.",
       "denied": "Permiso de micrófono denegado.",
       "failed": "No se pudo abrir el micrófono."
-    }
+    },
+    "countIn": "Cuenta previa",
+    "countInHint": "Cuenta un compás antes de arrancar",
+    "counting": "Cuenta previa: {beat}"
   },
   "Volume": {
     "title": "Volumen general",
@@ -296,5 +301,100 @@
     "choosePiece": "Elegir obra",
     "changePiece": "Cambiar de obra",
     "choosePieceHint": "Los temas famosos son cortos y buenos para empezar; las obras del catálogo y las tuyas tienen más variedad."
+  },
+  "Tools": {
+    "title": "Herramientas",
+    "description": "Para dejar sonando mientras practicás. Siguen sonando aunque cambies de página: prendé el drone acá y andá a leer tu partitura.",
+    "drone": {
+      "title": "Drone",
+      "description": "Una nota fija de fondo para afinar escalas. Poné la nota que da nombre a la escala.",
+      "note": "Nota del drone",
+      "start": "Prender drone",
+      "stop": "Apagar drone",
+      "level": "Volumen",
+      "how": "Tocá la escala muy lento, con notas largas. Si una nota está desafinada contra el drone se oye una ondulación: mové el dedo hasta que el sonido se quede quieto. Las más fáciles de oír son la misma nota, la octava y la quinta."
+    },
+    "metronome": {
+      "title": "Metrónomo",
+      "bpm": "bpm",
+      "tempo": "Tempo",
+      "slower": "Bajar 4 bpm",
+      "faster": "Subir 4 bpm",
+      "start": "Arrancar",
+      "stop": "Parar",
+      "meter": "Compás",
+      "tap": "Marcar el pulso",
+      "how": "Empezá en el tempo en el que te sale perfecto y subí 4 bpm cuando salga bien tres veces seguidas. En 6/8 el clic marca las seis corcheas, con acento en la primera y la cuarta."
+    },
+    "strings": {
+      "title": "Afinar el violín",
+      "description": "Tocá una cuerda para que suene sostenida; tocala de nuevo para apagarla.",
+      "how": "Afiná primero el La. Después tocá las cuerdas de a dos (La y Re, Re y Sol, La y Mi) hasta que suenen quietas, sin ondular."
+    }
+  },
+  "Piano": {
+    "title": "Piano",
+    "description": "Para empezar de cero: el teclado, la posición de cinco dedos, las primeras escalas con su digitación y los tres acordes principales. Tocá cualquier tecla para oírla y verla en el pentagrama.",
+    "keyboard": "Teclado, de Do3 a Do6",
+    "loading": "Dibujando…",
+    "middleC": "Do central",
+    "alsoCalled": "también {name}",
+    "trebleClef": "clave de sol, mano derecha",
+    "bassClef": "clave de fa, mano izquierda",
+    "chordFingers": "Mano derecha: dedos 1, 3 y 5",
+    "exercises": "Ejercicios",
+    "exercise": "Ejercicio",
+    "exerciseName": {
+      "five": "Cinco dedos",
+      "c-major": "Do mayor",
+      "g-major": "Sol mayor",
+      "d-major": "Re mayor",
+      "f-major": "Fa mayor"
+    },
+    "hand": "Mano",
+    "hands": {
+      "left": "Izquierda",
+      "right": "Derecha"
+    },
+    "play": "Tocar",
+    "stop": "Parar",
+    "fingersHint": "Los números son los dedos: 1 es el pulgar y 5 el meñique, en las dos manos.",
+    "exerciseHint": {
+      "five": "Cada dedo tiene su tecla y la mano no se mueve. Lento, con todas las notas igual de fuertes.",
+      "c-major": "Derecha: el pulgar pasa por debajo después del 3. Izquierda: el 3 cruza por encima después del pulgar.",
+      "g-major": "La misma digitación que Do mayor. Ojo con el Fa sostenido, que es una tecla negra.",
+      "d-major": "La misma digitación que Do mayor, con dos teclas negras: Fa sostenido y Do sostenido.",
+      "f-major": "La excepción en la derecha: el 4 va en el Si bemol y el pulgar pasa recién en el Do."
+    },
+    "chords": "Acordes I, IV y V",
+    "chordsDescription": "Una tríada son tres notas salteadas: tocás una, salteás una, tocás otra. Con los acordes de la 1ª, la 4ª y la 5ª nota de la escala se acompañan muchísimas canciones.",
+    "key": "Tonalidad",
+    "basics": "Lo básico",
+    "topics": {
+      "map": {
+        "title": "Orientarse",
+        "body": "Las teclas negras vienen en grupos de dos y de tres. Do es la blanca a la izquierda del grupo de dos; Fa, la blanca a la izquierda del grupo de tres. Entre Mi y Fa y entre Si y Do no hay negra porque ahí ya hay un semitono."
+      },
+      "posture": {
+        "title": "Sentarse",
+        "body": "Banqueta a una altura en la que los antebrazos queden paralelos al piso. Sentate en la mitad de adelante, con los codos un poco por delante del cuerpo y los pies apoyados."
+      },
+      "hand": {
+        "title": "La mano",
+        "body": "Redondeada, como si agarraras una naranja chica. Tocás con la yema; el pulgar, con su costado. La muñeca a la altura de las teclas, y el sonido sale del peso del brazo, no de golpear con el dedo."
+      },
+      "thumb": {
+        "title": "El paso del pulgar",
+        "body": "Una escala tiene ocho notas y la mano cinco dedos. El pulgar se va acercando a su próxima tecla mientras tocan los otros dedos, no a último momento, y la muñeca no salta ni gira. Primero cada mano sola, a 60 bpm."
+      },
+      "reading": {
+        "title": "Leer para piano",
+        "body": "Se leen dos pentagramas juntos: arriba clave de sol para la mano derecha, abajo clave de fa para la izquierda. El Do central queda entre los dos, con una línea adicional en cualquiera de las dos claves."
+      },
+      "together": {
+        "title": "Manos juntas",
+        "body": "No las juntes hasta que cada una salga sola sin pensar. Después juntalas a la mitad de la velocidad. Si se traba, aislá los dos compases del problema."
+      }
+    }
   }
 }

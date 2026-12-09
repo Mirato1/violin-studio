@@ -1,6 +1,6 @@
 "use client";
 
-import { Mic, MicOff, Pause, Play, Repeat, Square, TrendingUp, Volume2, VolumeX, X } from "lucide-react";
+import { Mic, MicOff, Pause, Play, Repeat, Square, Timer, TrendingUp, Volume2, VolumeX, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { LivePitch, LoopRange, Trainer } from "@/hooks/usePractice";
 import type { MicError } from "@/lib/practice/pitch";
@@ -42,6 +42,9 @@ export function PracticeControls({
   onMetronome,
   reference,
   onReference,
+  countIn,
+  onCountIn,
+  count,
   listening,
   onListen,
   micError,
@@ -65,6 +68,10 @@ export function PracticeControls({
   onMetronome: (on: boolean) => void;
   reference: boolean;
   onReference: (on: boolean) => void;
+  countIn: boolean;
+  onCountIn: (on: boolean) => void;
+  /** Beat being counted before the music starts, or null. */
+  count: number | null;
   listening: boolean;
   onListen: () => void;
   micError: MicError | null;
@@ -98,6 +105,12 @@ export function PracticeControls({
           <Square className="size-4" aria-hidden="true" />
         </button>
       </div>
+
+      {count != null && (
+        <span role="status" aria-label={t("counting", { beat: count })} className="w-6 text-center font-serif text-[28px] leading-none text-annotation">
+          {count}
+        </span>
+      )}
 
       <label className="flex items-center gap-2.5">
         <span className="min-w-16 font-mono text-sm">♩ = {bpm}</span>
@@ -161,6 +174,11 @@ export function PracticeControls({
       <button type="button" aria-pressed={metronome} onClick={() => onMetronome(!metronome)} className={chip(metronome)}>
         <MetronomeIcon className="size-4" />
         {t("metronome")}
+      </button>
+
+      <button type="button" aria-pressed={countIn} onClick={() => onCountIn(!countIn)} title={t("countInHint")} className={chip(countIn)}>
+        <Timer className="size-4" aria-hidden="true" />
+        {t("countIn")}
       </button>
 
       <button type="button" aria-pressed={reference} onClick={() => onReference(!reference)} className={chip(reference)}>

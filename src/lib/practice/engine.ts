@@ -23,6 +23,10 @@ export class PracticeEngine {
   private options: EngineOptions = { reference: true, metronome: false };
   private loopHandlers = new Set<() => void>();
   private endHandlers = new Set<() => void>();
+  private countHandlers = new Set<(beat: number | null) => void>();
+  private countTimers: number[] = [];
+  /** Where playback will start once the count-in is over, or null when not counting. */
+  private countingFrom: number | null = null;
   private onTransportLoop = () => this.loopHandlers.forEach((h) => h());
 
   /** Must be called from a user gesture (browsers block audio otherwise). */
@@ -101,20 +105,89 @@ export class PracticeEngine {
     }
   }
 
-  play(from = 0) {
+  /**
+   * Start from a quarter position. With `countIn`, one bar of clicks is heard first
+   * (plus the missing beats when starting on a pickup bar), at the current tempo.
+   */
+  play(from = 0, countIn = false) {
     const transport = Tone.getTransport();
-    if (transport.state === "paused") transport.start();
-    else transport.start(undefined, ticks(from));
+    if (transport.state === "paused") {
+      transport.start();
+      return;
+    }
+    this.clearCount();
+    const beats = countIn ? this.countInBeats(from) : null;
+    if (!beats || !this.click) {
+      transport.start(undefined, ticks(from));
+      return;
+    }
+    const click = this.click;
+    const seconds = (60 / transport.bpm.value) * this.beat;
+    const start = Tone.now() + 0.1;
+    this.countingFrom = from;
+    for (let k = 0; k < beats.total; k++) {
+      const time = start + k * seconds;
+      const inBar = k % beats.perBar;
+      // Fire a little early and hand the exact time to the audio clock.
+      const timer = window.setTimeout(() => {
+        click.triggerAttackRelease(inBar === 0 ? "C6" : "G5", 0.03, time);
+        this.countHandlers.forEach((h) => h(inBar + 1));
+      }, Math.max(0, (time - Tone.now() - 0.05) * 1000));
+      this.countTimers.push(timer);
+    }
+    const begin = start + beats.total * seconds;
+    this.countTimers.push(
+      window.setTimeout(() => {
+        this.countingFrom = null;
+        this.countTimers = [];
+        this.countHandlers.forEach((h) => h(null));
+      }, Math.max(0, (begin - Tone.now()) * 1000))
+    );
+    transport.start(begin, ticks(from));
+  }
+
+  /** Clicks to count before starting at `from`: a full bar, plus the rest of the bar before a pickup. */
+  private countInBeats(from: number): { total: number; perBar: number } | null {
+    const measures = this.timeline?.measures;
+    if (!measures?.length) return null;
+    const lengths = measures.map((m) => Math.round((m.end - m.start) * 1000));
+    const tally = new Map<number, number>();
+    for (const l of lengths) tally.set(l, (tally.get(l) ?? 0) + 1);
+    const full = [...tally.entries()].sort((a, b) => b[1] - a[1])[0][0] / 1000;
+    const index = measures.findIndex((m) => from >= m.start - 1e-6 && from < m.end - 1e-6);
+    const current = index >= 0 ? lengths[index] / 1000 : full;
+    const perBar = Math.max(1, Math.round(full / this.beat));
+    const missing = current < full - 1e-3 ? Math.round((full - current) / this.beat) : 0;
+    return { total: perBar + missing, perBar };
+  }
+
+  private clearCount() {
+    this.countTimers.forEach((t) => window.clearTimeout(t));
+    this.countTimers = [];
+    if (this.countingFrom != null) {
+      this.countingFrom = null;
+      this.countHandlers.forEach((h) => h(null));
+    }
   }
 
   pause() {
+    // Pausing during the count-in has nothing to resume: cancel the pending start.
+    if (this.countingFrom != null) {
+      this.stop();
+      return;
+    }
     Tone.getTransport().pause();
     this.violin?.synth.releaseAll();
   }
 
   stop() {
+    this.clearCount();
     Tone.getTransport().stop();
     this.violin?.synth.releaseAll();
+  }
+
+  get paused() {
+    return Tone.getTransport().state === "paused";
   }
 
   get playing() {
@@ -124,6 +197,7 @@ export class PracticeEngine {
   /** The quarter position currently being heard (the transport runs slightly ahead). */
   position(): number {
     const transport = Tone.getTransport();
+    if (this.countingFrom != null) return this.countingFrom;
     if (transport.state === "stopped") return 0;
     return transport.getTicksAtTime(Tone.getContext().currentTime) / transport.PPQ;
   }
@@ -133,6 +207,12 @@ export class PracticeEngine {
     return () => this.loopHandlers.delete(handler);
   }
 
+  /** Called with the beat being counted (1-based) during the count-in, then with null. */
+  onCount(handler: (beat: number | null) => void) {
+    this.countHandlers.add(handler);
+    return () => this.countHandlers.delete(handler);
+  }
+
   onEnd(handler: () => void) {
     this.endHandlers.add(handler);
     return () => this.endHandlers.delete(handler);
@@ -140,6 +220,7 @@ export class PracticeEngine {
 
   dispose() {
     const transport = Tone.getTransport();
+    this.clearCount();
     transport.stop();
     transport.cancel();
     transport.loop = false;

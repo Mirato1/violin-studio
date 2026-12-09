@@ -13,7 +13,9 @@
     "notation": "Note names",
     "notationAbc": "ABC",
     "notationSolfege": "Do Re Mi",
-    "theory": "Theory"
+    "theory": "Theory",
+    "tools": "Tools",
+    "piano": "Piano"
   },
   "Library": {
     "title": "Library",
@@ -209,7 +211,10 @@
       "unsupported": "The microphone needs HTTPS (or localhost) and a supported browser.",
       "denied": "Microphone permission denied.",
       "failed": "Couldn’t open the microphone."
-    }
+    },
+    "countIn": "Count-in",
+    "countInHint": "Counts one bar before starting",
+    "counting": "Count-in: {beat}"
   },
   "Volume": {
     "title": "Master volume",
@@ -296,5 +301,100 @@
     "choosePiece": "Choose a piece",
     "changePiece": "Change piece",
     "choosePieceHint": "Famous themes are short and a good start; catalog works and your own scores have more variety."
+  },
+  "Tools": {
+    "title": "Tools",
+    "description": "To leave running while you practise. They keep sounding when you change page: start the drone here, then go and read your score.",
+    "drone": {
+      "title": "Drone",
+      "description": "A steady note in the background for tuning scales. Set it to the note the scale is named after.",
+      "note": "Drone note",
+      "start": "Start drone",
+      "stop": "Stop drone",
+      "level": "Volume",
+      "how": "Play the scale very slowly, in long notes. A note that is out of tune against the drone wobbles: move the finger until the sound holds still. The easiest to hear are the same note, the octave and the fifth."
+    },
+    "metronome": {
+      "title": "Metronome",
+      "bpm": "bpm",
+      "tempo": "Tempo",
+      "slower": "4 bpm slower",
+      "faster": "4 bpm faster",
+      "start": "Start",
+      "stop": "Stop",
+      "meter": "Time signature",
+      "tap": "Tap tempo",
+      "how": "Start at the tempo where it comes out clean, and go up 4 bpm once it is right three times in a row. In 6/8 the click marks all six eighth notes, accenting the first and the fourth."
+    },
+    "strings": {
+      "title": "Tune the violin",
+      "description": "Tap a string to hold its note; tap it again to stop.",
+      "how": "Tune the A first. Then play the strings in pairs (A and D, D and G, A and E) until they sound still, with no wobble."
+    }
+  },
+  "Piano": {
+    "title": "Piano",
+    "description": "Starting from zero: the keyboard, the five-finger position, the first scales with their fingering, and the three main chords. Press any key to hear it and see it on the staff.",
+    "keyboard": "Keyboard, C3 to C6",
+    "loading": "Engraving…",
+    "middleC": "Middle C",
+    "alsoCalled": "also {name}",
+    "trebleClef": "treble clef, right hand",
+    "bassClef": "bass clef, left hand",
+    "chordFingers": "Right hand: fingers 1, 3 and 5",
+    "exercises": "Exercises",
+    "exercise": "Exercise",
+    "exerciseName": {
+      "five": "Five fingers",
+      "c-major": "C major",
+      "g-major": "G major",
+      "d-major": "D major",
+      "f-major": "F major"
+    },
+    "hand": "Hand",
+    "hands": {
+      "left": "Left",
+      "right": "Right"
+    },
+    "play": "Play",
+    "stop": "Stop",
+    "fingersHint": "The numbers are fingers: 1 is the thumb and 5 the little finger, in both hands.",
+    "exerciseHint": {
+      "five": "Each finger has its own key and the hand stays put. Slowly, with every note equally loud.",
+      "c-major": "Right hand: the thumb passes under after finger 3. Left hand: finger 3 crosses over after the thumb.",
+      "g-major": "Same fingering as C major. Watch the F sharp, a black key.",
+      "d-major": "Same fingering as C major, with two black keys: F sharp and C sharp.",
+      "f-major": "The exception in the right hand: finger 4 takes B flat, and the thumb only passes at C."
+    },
+    "chords": "Chords I, IV and V",
+    "chordsDescription": "A triad is three notes, skipping one each time: play one, skip one, play the next. The chords on the 1st, 4th and 5th notes of the scale are enough to accompany a great many songs.",
+    "key": "Key",
+    "basics": "The basics",
+    "topics": {
+      "map": {
+        "title": "Finding your way",
+        "body": "Black keys come in groups of two and three. C is the white key to the left of a group of two; F is the white key to the left of a group of three. There is no black key between E and F or between B and C because those are already a semitone apart."
+      },
+      "posture": {
+        "title": "Sitting",
+        "body": "Set the bench so your forearms are parallel to the floor. Sit on the front half, elbows slightly in front of your body, feet flat on the floor."
+      },
+      "hand": {
+        "title": "The hand",
+        "body": "Rounded, as if holding a small orange. Play with the fingertip; the thumb plays on its side. Keep the wrist level with the keys, and let the sound come from the weight of the arm, not from hitting with the finger."
+      },
+      "thumb": {
+        "title": "Passing the thumb",
+        "body": "A scale has eight notes and the hand five fingers. The thumb moves towards its next key while the other fingers play, not at the last moment, and the wrist neither jumps nor twists. Hands separately first, at 60 bpm."
+      },
+      "reading": {
+        "title": "Reading for piano",
+        "body": "You read two staves at once: treble clef on top for the right hand, bass clef below for the left. Middle C sits between them, on a ledger line in either clef."
+      },
+      "together": {
+        "title": "Hands together",
+        "body": "Don't join them until each one comes out alone without thinking. Then put them together at half speed. If it stalls, isolate the two bars that cause trouble."
+      }
+    }
   }
 }

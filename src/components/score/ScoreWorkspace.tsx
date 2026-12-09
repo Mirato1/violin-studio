@@ -644,6 +644,9 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
               onClearLoop={() => practice.setLoop(null)}
               metronome={practice.metronome}
               onMetronome={practice.setMetronome}
+              countIn={practice.countIn}
+              onCountIn={practice.setCountIn}
+              count={practice.count}
               reference={practice.reference}
               onReference={practice.setReference}
               listening={practice.listening}
