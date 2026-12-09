@@ -37,7 +37,11 @@
     "scales": "Scales",
     "scalesHeading": "Scales and arpeggios",
     "piano": "Piano",
-    "pianoHeading": "Piano"
+    "pianoHeading": "Piano",
+    "composers": "Composers",
+    "traditional": "Traditional",
+    "unknownComposer": "No composer",
+    "allComposers": "All"
   },
   "Import": {
     "button": "Import MusicXML",
