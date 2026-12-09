@@ -15,7 +15,8 @@
     "notationSolfege": "Do Re Mi",
     "theory": "Theory",
     "tools": "Tools",
-    "piano": "Piano"
+    "piano": "Piano",
+    "progress": "Progress"
   },
   "Library": {
     "title": "Library",
@@ -403,7 +404,8 @@
     "tabs": {
       "label": "Reading drills",
       "names": "Name the notes",
-      "fingers": "From page to finger"
+      "fingers": "From page to finger",
+      "rhythm": "Rhythm"
     },
     "key": "Key signature",
     "prompt": "Where do you play it?",
@@ -444,5 +446,223 @@
     "playScale": "Play the scale",
     "stop": "Stop",
     "how": "The bar marks fingers that sit together, a half step apart. The highlighted dots are the one-octave scale; the 4th finger gives the same note as the next open string, so use it to check your tuning."
+  },
+  "Progress": {
+    "title": "Progress",
+    "description": "What you practise is logged by itself every time you play a score. Here you see how much, what and how it is going, along with the plan and your notes on recordings.",
+    "loading": "Loading…",
+    "unavailable": "The journal could not be read. Try reloading the page.",
+    "saveFailed": "The last change could not be saved.",
+    "minutes": "{count} min",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "daysOfSeven": "{count} of 7",
+    "inTune": "{percent}% in tune",
+    "untitled": "Untitled",
+    "remove": "Remove",
+    "removeSession": "Remove the session on {title}",
+    "stats": {
+      "week": "Last 7 days",
+      "days": "Days practised",
+      "streak": "Streak"
+    },
+    "chart": {
+      "title": "Minutes per day, last {days} days",
+      "none": "no practice"
+    },
+    "diary": {
+      "title": "Journal",
+      "description": "It counts the time the score is playing or the microphone is listening, not the time the page is open. Tries shorter than 15 seconds are not logged.",
+      "empty": "No sessions yet. Open a score, switch to Practise and press play: it shows up here by itself."
+    },
+    "recordings": {
+      "title": "Recordings",
+      "description": "Every two weeks, record yourself playing the same piece and compare it with the last one. You can't hear yourself well while playing; the recording shows the real intonation and rhythm.",
+      "date": "Date",
+      "piece": "Piece",
+      "improved": "What improved",
+      "todo": "What to work on",
+      "add": "Add",
+      "empty": "No recordings noted yet.",
+      "remove": "Remove the recording of {piece}"
+    }
+  },
+  "Plan": {
+    "title": "Three-month plan",
+    "description": "Violin is about putting what you already play in order; piano starts from zero. It assumes 30 to 40 minutes of violin and 20 to 30 of piano a day. With less time, shorten the blocks but don't skip any.",
+    "instrument": "Instrument",
+    "instruments": {
+      "violin": "Violin",
+      "piano": "Piano"
+    },
+    "done": "{done} of {total} milestones",
+    "stages": {
+      "start": "Week 0: diagnosis",
+      "month1": "Month 1",
+      "month2": "Month 2",
+      "month3": "Month 3"
+    },
+    "items": {
+      "v0-1": "Film yourself playing something you already know",
+      "v0-2": "Check your posture: violin held by chin and shoulder, left wrist straight",
+      "v0-3": "Check your bow hold: bent thumb, relaxed fingers",
+      "v0-4": "Check that the bow travels parallel to the bridge",
+      "v0-5": "Take 3 or 4 one-off lessons with a teacher to correct posture and bowing",
+      "v1-1": "Read every note in 1st position, on all 4 strings",
+      "v1-2": "G, D and A major scales (1 octave) in tune against the drone",
+      "v1-3": "A clean sound on the open strings",
+      "v2-1": "G and A major scales in 2 octaves",
+      "v2-2": "Even détaché and legato",
+      "v2-3": "Wohlfahrt Op. 45, studies 1 to 5",
+      "v3-1": "Start 3rd position",
+      "v3-2": "Basic vibrato (only once posture is right)",
+      "v3-3": "One complete piece from Suzuki vol. 2, reading the score",
+      "p1-1": "Posture and finger numbers",
+      "p1-2": "Read treble and bass clef in C position",
+      "p1-3": "Simple pieces, hands separately",
+      "p2-1": "Simple pieces, hands together",
+      "p2-2": "C major scale (1 octave)",
+      "p3-1": "C, G and F major scales, hands together",
+      "p3-2": "Chords I, IV and V in C, G and F",
+      "p3-3": "Reach the middle of book 1 of the method"
+    },
+    "routine": {
+      "title": "Daily routine",
+      "minutes": "{minutes} min",
+      "blocks": {
+        "sound": {
+          "name": "Sound",
+          "what": "Open strings, long slow bows"
+        },
+        "scales": {
+          "name": "Scales",
+          "what": "With the drone, to really tune"
+        },
+        "technique": {
+          "name": "Technique",
+          "what": "Wohlfahrt Op. 45 studies"
+        },
+        "repertoire": {
+          "name": "Repertoire",
+          "what": "Reading the score, not by ear"
+        },
+        "pianoTechnique": {
+          "name": "Technique",
+          "what": "Five fingers, then scales"
+        },
+        "sightReading": {
+          "name": "Reading",
+          "what": "At sight, pieces easier than your level"
+        },
+        "method": {
+          "name": "Method",
+          "what": "The lesson you are on in the book"
+        }
+      },
+      "note": {
+        "violin": "Add 5 minutes of reading drills a day. Short and daily beats long and occasional.",
+        "piano": "Pick a single method (Alfred's Adult All-in-One or Faber Adult Piano Adventures) and follow it in order."
+      }
+    }
+  },
+  "Tuner": {
+    "title": "Tuner",
+    "description": "Listens through the microphone and shows how far you are from the note, in cents.",
+    "start": "Tune",
+    "stop": "Stop",
+    "listening": "Play an open string with a long, even bow…",
+    "mode": "Mode",
+    "violin": "Violin",
+    "chromatic": "Chromatic",
+    "reference": "Reference A",
+    "referenceLower": "Lower the reference by 1 Hz",
+    "referenceHigher": "Raise the reference by 1 Hz",
+    "low": "flat",
+    "high": "sharp",
+    "inTune": "In tune.",
+    "flat": "{cents} cents flat.",
+    "sharp": "{cents} cents sharp.",
+    "stringInTune": "{string} is in tune.",
+    "tighten": "{string} is {cents} cents flat: tighten the string.",
+    "loosen": "{string} is {cents} cents sharp: loosen the string.",
+    "farBelow": "Well below {string}: tighten the string.",
+    "farAbove": "Well above {string}: loosen the string.",
+    "how": "Tune the A first, then D, G and E. Play the open string with a slow bow and watch the needle: left of centre the note is flat and the string needs tightening; right of centre it is sharp and needs loosening. Near the centre use the fine tuners on the tailpiece, and always come up to the note from below. Turn off the drone and the reference strings while you tune, because the microphone hears them too."
+  },
+  "Rhythm": {
+    "title": "Rhythm",
+    "description": "How long each figure lasts, how they group into bars and how to count them out loud. Listen to each example with the metronome and follow the sounding note with your eyes.",
+    "listen": "Listen",
+    "stop": "Stop",
+    "loading": "Drawing…",
+    "error": "The example could not be drawn.",
+    "and": "&",
+    "countIn": "Count-in: {beat}",
+    "notation": "Written rhythm. Counted: {counts}",
+    "figures": {
+      "title": "The figures",
+      "description": "Each figure lasts half as long as the one before it, and each has a rest of the same length. The beats are those of a 4/4 bar, where the quarter note gets one beat.",
+      "columns": {
+        "figure": "Note and rest",
+        "name": "Name",
+        "beats": "Beats in 4/4",
+        "perBar": "Fit in one bar",
+        "bar": "One full bar"
+      },
+      "names": {
+        "whole": "Whole note",
+        "half": "Half note",
+        "quarter": "Quarter note",
+        "eighth": "Eighth note",
+        "sixteenth": "Sixteenth note"
+      },
+      "glyph": "{name} and its rest",
+      "barOf": "One 4/4 bar with {count} × {name}",
+      "listenTo": "Listen to a bar of: {name}"
+    },
+    "meters": {
+      "title": "Time signatures",
+      "description": "The top number says how many pulses fit in each bar; the bottom one, which figure gets one pulse (4 is the quarter note, 8 the eighth). The first pulse of every bar is the strong one: the metronome clicks it higher.",
+      "label": "Time signature",
+      "explain": {
+        "meter-2-4": "2/4: two quarter notes per bar, strong then weak. It is the meter of the march and the polka.",
+        "meter-3-4": "3/4: three quarter notes per bar, strong, weak, weak. It is the meter of the waltz and the minuet.",
+        "meter-4-4": "4/4: four quarter notes per bar. It is the most common; sometimes it is written as a C instead of the numbers.",
+        "meter-6-8": "6/8: six eighth notes per bar, felt as two beats of three (1-2-3, 4-5-6). The metronome marks those two beats."
+      }
+    },
+    "dotTie": {
+      "title": "Dot and tie",
+      "description": "Two ways of making a note longer.",
+      "dot": {
+        "title": "Dot",
+        "text": "A dot adds half of the note's own value: half note (2) + dot (1) = 3 beats. Count \"1-2-3\" without playing again, and only on 4 play the quarter note."
+      },
+      "tie": {
+        "title": "Tie",
+        "text": "A tie joins two notes of the same pitch into a single sound, even across the barline. The quarter note on beat 4 keeps sounding through beat 1 of the next bar: that 1 is held, not played."
+      }
+    },
+    "counting": {
+      "title": "Counting out loud",
+      "description": "First say the syllables over the metronome, without the violin. Once they come on their own, play the rhythm on an open string. Every example starts with one bar of count-in.",
+      "cards": {
+        "eighths": {
+          "title": "Quarters and eighths",
+          "tip": "Two eighths last as long as one quarter: say \"&\" on the second."
+        },
+        "sixteenths": {
+          "title": "Sixteenths",
+          "tip": "Four sixteenths last as long as one quarter: \"1 e & a\"."
+        },
+        "dotted": {
+          "title": "Dotted eighth and sixteenth",
+          "tip": "The long one lasts \"1 e &\" and the short one lands on \"a\", stuck to the next beat."
+        },
+        "syncopation": {
+          "title": "Syncopation",
+          "tip": "The long note starts on \"&\" and stretches over beat 2: count the 2 silently."
+        }
+      }
+    }
   }
 }

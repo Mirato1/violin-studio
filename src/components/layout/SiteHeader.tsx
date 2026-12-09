@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, GraduationCap, Layers, Library, Piano, Timer } from "lucide-react";
+import { BookOpen, GraduationCap, Layers, Library, Piano, Timer, TrendingUp } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Wordmark } from "@/components/brand/Logo";
 import { NavLink } from "./NavLink";
@@ -43,6 +43,10 @@ export async function SiteHeader() {
         <NavLink href="/tools">
           <Timer {...iconProps} />
           {t("tools")}
+        </NavLink>
+        <NavLink href="/progress">
+          <TrendingUp {...iconProps} />
+          {t("progress")}
         </NavLink>
       </nav>
 

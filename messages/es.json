@@ -15,7 +15,8 @@
     "notationSolfege": "Do Re Mi",
     "theory": "Teoría",
     "tools": "Herramientas",
-    "piano": "Piano"
+    "piano": "Piano",
+    "progress": "Progreso"
   },
   "Library": {
     "title": "Biblioteca",
@@ -403,7 +404,8 @@
     "tabs": {
       "label": "Ejercicios de lectura",
       "names": "Nombrar notas",
-      "fingers": "Del papel al dedo"
+      "fingers": "Del papel al dedo",
+      "rhythm": "Ritmo"
     },
     "key": "Armadura",
     "prompt": "¿Dónde la tocás?",
@@ -444,5 +446,223 @@
     "playScale": "Escuchar la escala",
     "stop": "Parar",
     "how": "La barra marca los dedos que van pegados, a un semitono. Los puntos resaltados son la escala de una octava; el 4º dedo da la misma nota que la cuerda al aire siguiente, así que sirve para comprobar la afinación."
+  },
+  "Progress": {
+    "title": "Progreso",
+    "description": "Lo que practicaste se anota solo cada vez que tocás una partitura. Acá ves cuánto, qué y cómo viene, junto con el plan y tus notas de grabaciones.",
+    "loading": "Cargando…",
+    "unavailable": "No se pudo leer el diario. Probá recargar la página.",
+    "saveFailed": "No se pudo guardar el último cambio.",
+    "minutes": "{count} min",
+    "days": "{count, plural, one {# día} other {# días}}",
+    "daysOfSeven": "{count} de 7",
+    "inTune": "{percent} % afinado",
+    "untitled": "Sin título",
+    "remove": "Quitar",
+    "removeSession": "Quitar la sesión de {title}",
+    "stats": {
+      "week": "Últimos 7 días",
+      "days": "Días practicados",
+      "streak": "Racha"
+    },
+    "chart": {
+      "title": "Minutos por día, últimos {days} días",
+      "none": "sin práctica"
+    },
+    "diary": {
+      "title": "Diario",
+      "description": "Cuenta el tiempo en que la partitura está sonando o el micrófono está escuchando, no el tiempo con la página abierta. Las pruebas de menos de 15 segundos no se anotan.",
+      "empty": "Todavía no hay sesiones. Abrí una partitura, pasá a Practicar y dale a reproducir: aparece acá sola."
+    },
+    "recordings": {
+      "title": "Grabaciones",
+      "description": "Cada dos semanas grabate tocando la misma pieza y comparala con la anterior. Mientras tocás no te escuchás bien; la grabación muestra la afinación y el ritmo reales.",
+      "date": "Fecha",
+      "piece": "Pieza",
+      "improved": "Qué mejoró",
+      "todo": "Qué trabajar",
+      "add": "Agregar",
+      "empty": "Todavía no hay grabaciones anotadas.",
+      "remove": "Quitar la grabación de {piece}"
+    }
+  },
+  "Plan": {
+    "title": "Plan de 3 meses",
+    "description": "El violín es para ordenar lo que ya tocás; el piano arranca de cero. Supone unos 30 a 40 minutos de violín y 20 a 30 de piano por día. Si tenés menos tiempo, acortá los bloques, pero no te saltees ninguno.",
+    "instrument": "Instrumento",
+    "instruments": {
+      "violin": "Violín",
+      "piano": "Piano"
+    },
+    "done": "{done} de {total} hitos",
+    "stages": {
+      "start": "Semana 0: diagnóstico",
+      "month1": "Mes 1",
+      "month2": "Mes 2",
+      "month3": "Mes 3"
+    },
+    "items": {
+      "v0-1": "Grabarte en video tocando algo que ya sepas",
+      "v0-2": "Revisar la postura: el violín sostenido con el mentón y el hombro, la muñeca izquierda recta",
+      "v0-3": "Revisar el agarre del arco: el pulgar doblado y los dedos relajados",
+      "v0-4": "Revisar que el arco vaya paralelo al puente",
+      "v0-5": "Tomar 3 o 4 clases sueltas con un profe para que te corrija la postura y el arco",
+      "v1-1": "Leer todas las notas en 1ª posición, en las 4 cuerdas",
+      "v1-2": "Escalas de Sol, Re y La mayor (1 octava) afinadas con el drone",
+      "v1-3": "Sonido limpio en las cuerdas al aire",
+      "v2-1": "Escalas de Sol y La mayor en 2 octavas",
+      "v2-2": "Detaché y legato parejos",
+      "v2-3": "Wohlfahrt Op. 45, estudios 1 a 5",
+      "v3-1": "Empezar la 3ª posición",
+      "v3-2": "Vibrato básico (solo si la postura ya está bien)",
+      "v3-3": "Una pieza del Suzuki vol. 2 completa leyendo la partitura",
+      "p1-1": "Postura y numeración de los dedos",
+      "p1-2": "Leer clave de sol y clave de fa en posición de Do",
+      "p1-3": "Piezas simples con las manos separadas",
+      "p2-1": "Piezas simples con las manos juntas",
+      "p2-2": "Escala de Do mayor (1 octava)",
+      "p3-1": "Escalas de Do, Sol y Fa mayor con las manos juntas",
+      "p3-2": "Acordes I, IV y V en Do, Sol y Fa",
+      "p3-3": "Llegar a la mitad del libro 1 del método"
+    },
+    "routine": {
+      "title": "Rutina diaria",
+      "minutes": "{minutes} min",
+      "blocks": {
+        "sound": {
+          "name": "Sonido",
+          "what": "Cuerdas al aire, arcos largos y lentos"
+        },
+        "scales": {
+          "name": "Escalas",
+          "what": "Con el drone, para afinar de verdad"
+        },
+        "technique": {
+          "name": "Técnica",
+          "what": "Estudios de Wohlfahrt Op. 45"
+        },
+        "repertoire": {
+          "name": "Repertorio",
+          "what": "Leyendo la partitura, no de oído"
+        },
+        "pianoTechnique": {
+          "name": "Técnica",
+          "what": "Cinco dedos, después escalas"
+        },
+        "sightReading": {
+          "name": "Lectura",
+          "what": "A primera vista, piezas más fáciles que tu nivel"
+        },
+        "method": {
+          "name": "Método",
+          "what": "La lección del libro que te toque"
+        }
+      },
+      "note": {
+        "violin": "Sumá 5 minutos de lectura por día. Corto y todos los días le gana a largo y de vez en cuando.",
+        "piano": "Elegí un solo método (Alfred's Adult All-in-One o Faber Adult Piano Adventures) y seguilo en orden."
+      }
+    }
+  },
+  "Tuner": {
+    "title": "Afinador",
+    "description": "Escucha por el micrófono y te muestra qué tan lejos estás de la nota, en cents.",
+    "start": "Afinar",
+    "stop": "Parar",
+    "listening": "Tocá una cuerda al aire, con arco largo y parejo…",
+    "mode": "Modo",
+    "violin": "Violín",
+    "chromatic": "Cromático",
+    "reference": "La de referencia",
+    "referenceLower": "Bajar la referencia 1 Hz",
+    "referenceHigher": "Subir la referencia 1 Hz",
+    "low": "baja",
+    "high": "alta",
+    "inTune": "Afinada.",
+    "flat": "{cents} cents baja.",
+    "sharp": "{cents} cents alta.",
+    "stringInTune": "{string} está afinada.",
+    "tighten": "{string} está {cents} cents baja: tensá la cuerda.",
+    "loosen": "{string} está {cents} cents alta: aflojá la cuerda.",
+    "farBelow": "Muy por debajo de {string}: tensá la cuerda.",
+    "farAbove": "Muy por encima de {string}: aflojá la cuerda.",
+    "how": "Afiná primero el La y después Re, Sol y Mi. Tocá la cuerda al aire con arco lento y mirá la aguja: si queda a la izquierda la nota está baja y hay que tensar; a la derecha está alta y hay que aflojar. Cerca del centro usá los microafinadores del cordal y llegá siempre a la nota desde abajo. Apagá el bordón y las cuerdas de referencia mientras afinás, porque el micrófono también los escucha."
+  },
+  "Rhythm": {
+    "title": "Ritmo",
+    "description": "Cuánto dura cada figura, cómo se agrupan en compases y cómo contarlas en voz alta. Escuchá cada ejemplo con el metrónomo y seguí con la vista la nota que suena.",
+    "listen": "Escuchar",
+    "stop": "Detener",
+    "loading": "Dibujando…",
+    "error": "No se pudo dibujar el ejemplo.",
+    "and": "y",
+    "countIn": "Entrada: {beat}",
+    "notation": "Ritmo escrito. Se cuenta: {counts}",
+    "figures": {
+      "title": "Las figuras",
+      "description": "Cada figura dura la mitad de la anterior, y a cada una le corresponde un silencio que dura lo mismo. Los tiempos son los de un compás de 4/4, donde la negra vale un tiempo.",
+      "columns": {
+        "figure": "Figura y silencio",
+        "name": "Nombre",
+        "beats": "Tiempos en 4/4",
+        "perBar": "Entran en un compás",
+        "bar": "Un compás completo"
+      },
+      "names": {
+        "whole": "Redonda",
+        "half": "Blanca",
+        "quarter": "Negra",
+        "eighth": "Corchea",
+        "sixteenth": "Semicorchea"
+      },
+      "glyph": "{name} y su silencio",
+      "barOf": "Un compás de 4/4 con {count} × {name}",
+      "listenTo": "Escuchar un compás de: {name}"
+    },
+    "meters": {
+      "title": "Compases",
+      "description": "El número de arriba dice cuántos pulsos entran en cada compás; el de abajo, qué figura vale un pulso (4 es la negra, 8 la corchea). El primer pulso de cada compás es el fuerte: el metrónomo lo marca más agudo.",
+      "label": "Compás",
+      "explain": {
+        "meter-2-4": "2/4: dos negras por compás, fuerte y débil. Es el compás de la marcha y de la polca.",
+        "meter-3-4": "3/4: tres negras por compás, fuerte, débil, débil. Es el compás del vals y del minué.",
+        "meter-4-4": "4/4: cuatro negras por compás. Es el más común; a veces se escribe con una C en lugar de los números.",
+        "meter-6-8": "6/8: seis corcheas por compás que se sienten en dos pulsos de tres (1-2-3, 4-5-6). El metrónomo marca esos dos pulsos."
+      }
+    },
+    "dotTie": {
+      "title": "Puntillo y ligadura",
+      "description": "Dos maneras de alargar una nota.",
+      "dot": {
+        "title": "Puntillo",
+        "text": "El puntillo le suma a la nota la mitad de lo que vale: blanca (2) + puntillo (1) = 3 tiempos. Contá «1-2-3» sin volver a tocar y recién en el 4 tocá la negra."
+      },
+      "tie": {
+        "title": "Ligadura",
+        "text": "La ligadura une dos notas de la misma altura en un solo sonido, incluso por encima de la barra de compás. La negra del tiempo 4 sigue sonando en el 1 del compás siguiente: ese 1 no se toca, se sostiene."
+      }
+    },
+    "counting": {
+      "title": "Contar en voz alta",
+      "description": "Primero decí las sílabas sobre el metrónomo, sin el violín. Cuando salgan solas, tocá el ritmo en una cuerda al aire. Cada ejemplo arranca con un compás de entrada.",
+      "cards": {
+        "eighths": {
+          "title": "Negras y corcheas",
+          "tip": "Dos corcheas duran lo mismo que una negra: decí «y» en la segunda."
+        },
+        "sixteenths": {
+          "title": "Semicorcheas",
+          "tip": "Cuatro semicorcheas duran lo mismo que una negra: «1 e y a»."
+        },
+        "dotted": {
+          "title": "Corchea con puntillo y semicorchea",
+          "tip": "La larga dura «1 e y» y la corta cae en la «a», pegada al tiempo siguiente."
+        },
+        "syncopation": {
+          "title": "Síncopa",
+          "tip": "La nota larga empieza en la «y» y se estira por encima del tiempo 2: contá el 2 en silencio."
+        }
+      }
+    }
   }
 }

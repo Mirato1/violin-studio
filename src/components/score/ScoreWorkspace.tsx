@@ -8,6 +8,7 @@ import { LibraryList } from "@/components/library/LibraryList";
 import { ImportScoreButton } from "@/components/library/ImportScoreButton";
 import { useAnnotations } from "@/hooks/useAnnotations";
 import { usePractice, type LoopRange } from "@/hooks/usePractice";
+import { usePracticeLog } from "@/hooks/usePracticeLog";
 import { useNotation } from "@/contexts/NotationContext";
 import { toNotationFull } from "@/lib/notation";
 import { buildTimeline, type Timeline, type TimelineNote } from "@/lib/practice/timeline";
@@ -219,6 +220,7 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
   const accuracy = intonationEntries.length
     ? { inTune: intonationEntries.filter(([, c]) => Math.abs(c) <= IN_TUNE_CENTS).length, total: intonationEntries.length }
     : null;
+  usePracticeLog({ scoreId: score.id, title: score.title, active: practice.playing || practice.listening, bpm: practice.bpm, accuracy });
 
   // Undo / redo / escape, unless the user is typing.
   useEffect(() => {
