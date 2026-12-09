@@ -14,7 +14,7 @@ export default async function LibraryPage() {
         <div className="flex items-baseline gap-4">
           <h1 className="font-serif text-5xl leading-none tracking-tight sm:text-6xl">{t("title")}</h1>
           <span className="font-mono text-xs text-muted-foreground">
-            {t("count", { count: library.length })}
+            {t("count", { count: library.filter((item) => !item.kind).length })}
           </span>
         </div>
         <div className="w-full sm:w-72">

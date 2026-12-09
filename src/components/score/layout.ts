@@ -16,6 +16,8 @@ export interface ScoreLayout {
   measureNumbers: Map<string, string>;
   /** Measure id that holds each note. */
   noteMeasure: Map<string, string>;
+  /** A grand staff: each measure's box then spans both staves. */
+  grand: boolean;
 }
 
 export function measureLayout(container: HTMLElement): ScoreLayout {
@@ -31,10 +33,12 @@ export function measureLayout(container: HTMLElement): ScoreLayout {
   const staves = new Map<string, Box>();
   const measureNumbers = new Map<string, string>();
   const noteMeasure = new Map<string, string>();
+  let grand = false;
 
   for (const measure of Array.from(container.querySelectorAll<SVGGElement>('g.measure[id^="vs-m"]'))) {
     measureNumbers.set(measure.id, measure.dataset.n ?? "");
     const lines = measure.querySelectorAll<SVGPathElement>("g.staff > path");
+    grand ||= measure.querySelectorAll("g.staff").length > 1;
     if (lines.length >= 2) {
       const top = rel(lines[0].getBoundingClientRect());
       const bottom = rel(lines[lines.length - 1].getBoundingClientRect());
@@ -52,7 +56,7 @@ export function measureLayout(container: HTMLElement): ScoreLayout {
     }
   }
 
-  return { notes, staves, measureNumbers, noteMeasure };
+  return { notes, staves, measureNumbers, noteMeasure, grand };
 }
 
 /** The note whose head is closest to a point, within `radius` pixels. */

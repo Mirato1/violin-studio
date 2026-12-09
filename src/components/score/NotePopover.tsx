@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import type { Box } from "./layout";
 
 const POPOVER_WIDTH = 232;
+const VIOLIN_FINGERS = [0, 1, 2, 3, 4];
 
 function position(anchor: Box, containerWidth: number) {
   const left = Math.min(Math.max(anchor.x + anchor.w / 2 - POPOVER_WIDTH / 2, 4), containerWidth - POPOVER_WIDTH - 4);
@@ -15,12 +16,15 @@ export function FingerPopover({
   anchor,
   containerWidth,
   current,
+  fingers = VIOLIN_FINGERS,
   onPick,
   onClose,
 }: {
   anchor: Box;
   containerWidth: number;
   current: number | undefined;
+  /** The numbers on offer: 0–4 on the violin (0 is the open string), 1–5 on the piano. */
+  fingers?: number[];
   onPick: (finger: number | null) => void;
   onClose: () => void;
 }) {
@@ -38,16 +42,16 @@ export function FingerPopover({
       className="absolute z-20 flex flex-col gap-2 rounded-lg border bg-popover p-2 shadow-lg"
       style={{ ...position(anchor, containerWidth), width: POPOVER_WIDTH }}
       onKeyDown={(e) => {
-        if (/^[0-4]$/.test(e.key)) onPick(Number(e.key));
+        if (/^\d$/.test(e.key) && fingers.includes(Number(e.key))) onPick(Number(e.key));
         else if (e.key === "Backspace" || e.key === "Delete") onPick(null);
         else if (e.key === "Escape") onClose();
       }}
     >
       <div className="grid grid-cols-5 gap-1">
-        {[0, 1, 2, 3, 4].map((f) => (
+        {fingers.map((f, i) => (
           <button
             key={f}
-            ref={f === 0 ? firstRef : undefined}
+            ref={i === 0 ? firstRef : undefined}
             type="button"
             aria-pressed={current === f}
             aria-label={f === 0 ? t("openString") : t("fingerN", { n: f })}

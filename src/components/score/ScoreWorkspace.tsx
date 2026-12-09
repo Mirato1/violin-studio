@@ -20,6 +20,7 @@ import {
   applyNoteMarks,
   extractPart,
   noteMidis,
+  noteStaves,
   readMetadata,
   readScoreFile,
   stampIds,
@@ -29,11 +30,14 @@ import { keyName } from "@/lib/score/keys";
 import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils";
 import { AnnotationTray, type Tool } from "./AnnotationTray";
-import { PracticeControls } from "./PracticeControls";
+import { MidiThrough } from "./MidiThrough";
+import { PracticeControls, type Guide } from "./PracticeControls";
 import { InkLayer } from "./InkLayer";
 import { MarginNotes } from "./MarginNotes";
 import { FingerPopover, TextPopover } from "./NotePopover";
+import { ScoreScan } from "./ScoreScan";
 import { ScoreViewer } from "./ScoreViewer";
+import { Takes } from "./Takes";
 import { measureAt, measureLayout, nearestNote, type ScoreLayout } from "./layout";
 
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -45,6 +49,14 @@ const MIN_SCALE = 35;
 const MAX_SCALE = 90;
 const SCALE_STEP = 5;
 const DEFAULT_SCALE = 55;
+const PIANO_FINGERS = [1, 2, 3, 4, 5];
+
+/**
+ * How far the cursor and the loop highlight reach past the staff box, as fractions of its height.
+ * A grand staff's box already spans both staves, so it needs much less.
+ */
+const reach = (grand: boolean | undefined) =>
+  grand ? { cursorTop: 0.08, cursorHeight: 1.16, loopTop: 0.14, loopHeight: 1.28 } : { cursorTop: 0.6, cursorHeight: 2.2, loopTop: 1.1, loopHeight: 3.2 };
 
 /** Works without crypto.randomUUID, which is missing on plain-http LAN addresses (e.g. a tablet). */
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -89,6 +101,7 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
   const tl = useTranslations("Library");
   const locale = useLocale() as Locale;
   const router = useRouter();
+  const piano = score.instrument === "piano";
 
   const [loaded, setLoaded] = useState<{ id: string; xml: string; meta: ScoreMetadata } | null>(null);
   const [loadFailed, setLoadFailed] = useState<string | null>(null);
@@ -133,7 +146,8 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
     if (!current) return null;
     try {
       const marked = applyNoteMarks(current.xml, doc.notes);
-      if (!showFingering) return { xml: marked, suggested: new Set<string>() };
+      // The suggestions are violin fingerings: a piano score only shows the fingers written in it.
+      if (!showFingering || piano) return { xml: marked, suggested: new Set<string>() };
       const result = addSuggestedFingerings(marked, {
         position: (position) => t("position", { position }),
       });
@@ -141,7 +155,7 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
     } catch {
       return { xml: current.xml, suggested: new Set<string>() };
     }
-  }, [current, doc.notes, showFingering, t]);
+  }, [current, doc.notes, showFingering, piano, t]);
 
   // Latest values for the post-render callback, which must stay stable.
   const decorationRef = useRef({ suggested: new Set<string>(), marks: doc.notes });
@@ -150,10 +164,11 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
   }, [engraving, doc.notes]);
 
   const midis = useMemo(() => (current ? noteMidis(current.xml) : new Map<string, number>()), [current]);
-  const midisRef = useRef(midis);
+  const staves = useMemo(() => (current ? noteStaves(current.xml) : new Map<string, number>()), [current]);
+  const midisRef = useRef({ midis, staves });
   useEffect(() => {
-    midisRef.current = midis;
-  }, [midis]);
+    midisRef.current = { midis, staves };
+  }, [midis, staves]);
 
   const onRendered = useCallback((container: HTMLDivElement, timemap: TimeMapEntry[]) => {
     const { suggested, marks } = decorationRef.current;
@@ -162,7 +177,7 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
     containerRef.current = container;
     layoutRef.current = measured;
     setLayout({ ...measured, width: container.clientWidth });
-    setTimeline(buildTimeline(timemap, midisRef.current));
+    setTimeline(buildTimeline(timemap, midisRef.current.midis, midisRef.current.staves));
   }, []);
 
   // Playback cursor: touches the DOM directly every frame instead of re-rendering React.
@@ -186,8 +201,9 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
       return;
     }
     cursor.style.opacity = "1";
-    cursor.style.transform = `translate(${head.x + head.w / 2 - 1}px, ${staff.y - staff.h * 0.6}px)`;
-    cursor.style.height = `${staff.h * 2.2}px`;
+    const { cursorTop, cursorHeight } = reach(lay?.grand);
+    cursor.style.transform = `translate(${head.x + head.w / 2 - 1}px, ${staff.y - staff.h * cursorTop}px)`;
+    cursor.style.height = `${staff.h * cursorHeight}px`;
     if (first.measureId !== lastMeasure.current) {
       lastMeasure.current = first.measureId;
       const r = cursor.getBoundingClientRect();
@@ -201,7 +217,7 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
     const beatType = Number(current?.meta.time?.split("/")[1]);
     return beatType > 0 ? 4 / beatType : 1;
   }, [current]);
-  const practice = usePractice(timeline, beat, onFrame);
+  const practice = usePractice(timeline, beat, onFrame, score.instrument);
   const { pause: pausePractice } = practice;
 
   const measureIndex = useMemo(
@@ -302,6 +318,13 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
     router.refresh();
   }
 
+  const guide: Guide = practice.reference ? practice.hands : "none";
+  function chooseGuide(next: Guide) {
+    practice.setReference(next !== "none");
+    if (next !== "none") practice.setHands(next);
+  }
+  const loopReach = reach(layout?.grand);
+
   const popoverAnchor = popover && layout?.notes.get(popover.noteId);
   const marginNumbers = new Map(
     [...doc.margin]
@@ -323,7 +346,7 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
             </span>
           </div>
           <ImportScoreButton />
-          <LibraryList items={library} activeId={score.id} compact />
+          <LibraryList items={library} activeId={score.id} initialFilter={piano ? "piano" : "all"} compact />
         </aside>
       )}
 
@@ -354,29 +377,31 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
             <PanelLeft className="size-[18px]" strokeWidth={1.6} aria-hidden="true" />
           </button>
 
-          <button
-            type="button"
-            role="switch"
-            aria-checked={showFingering}
-            onClick={() => setShowFingering((v) => !v)}
-            className="flex min-h-11 items-center gap-2.5 text-sm"
-          >
-            <span
-              aria-hidden="true"
-              className={cn(
-                "relative h-6 w-10 rounded-full transition-colors",
-                showFingering ? "bg-annotation" : "bg-staff-line/50"
-              )}
+          {!piano && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showFingering}
+              onClick={() => setShowFingering((v) => !v)}
+              className="flex min-h-11 items-center gap-2.5 text-sm"
             >
               <span
+                aria-hidden="true"
                 className={cn(
-                  "absolute top-[3px] left-0 size-[18px] rounded-full bg-sheet transition-transform duration-150",
-                  showFingering ? "translate-x-[19px]" : "translate-x-[3px]"
+                  "relative h-6 w-10 rounded-full transition-colors",
+                  showFingering ? "bg-annotation" : "bg-staff-line/50"
                 )}
-              />
-            </span>
-            {t("fingering")}
-          </button>
+              >
+                <span
+                  className={cn(
+                    "absolute top-[3px] left-0 size-[18px] rounded-full bg-sheet transition-transform duration-150",
+                    showFingering ? "translate-x-[19px]" : "translate-x-[3px]"
+                  )}
+                />
+              </span>
+              {t("fingering")}
+            </button>
+          )}
 
           <div className="flex items-center">
             <button
@@ -403,6 +428,10 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
               <Plus className="size-4" aria-hidden="true" />
             </button>
           </div>
+
+          <ScoreScan xml={current?.xml ?? null} instrument={score.instrument} onTempo={practice.setBpm} />
+
+          {piano && <MidiThrough />}
 
           {score.origin === "upload" && (
             <div className="ml-auto flex items-center gap-2 text-sm">
@@ -480,7 +509,12 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
                                   key={m.id}
                                   aria-hidden="true"
                                   className="pointer-events-none absolute bg-annotation-soft"
-                                  style={{ left: staff.x, top: staff.y - staff.h * 1.1, width: staff.w, height: staff.h * 3.2 }}
+                                  style={{
+                                    left: staff.x,
+                                    top: staff.y - staff.h * loopReach.loopTop,
+                                    width: staff.w,
+                                    height: staff.h * loopReach.loopHeight,
+                                  }}
                                 />
                               );
                             })}
@@ -544,6 +578,7 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
                             anchor={popoverAnchor}
                             containerWidth={layout.width}
                             current={doc.notes[popover.noteId]?.finger}
+                            fingers={piano ? PIANO_FINGERS : undefined}
                             onPick={(finger) => {
                               update((d) => setNoteMarks(d, popover.noteId, { finger: finger ?? undefined }));
                               setPopover(null);
@@ -584,7 +619,7 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
             </div>
 
             <div className="flex flex-col gap-1 text-xs text-muted-foreground">
-              {showFingering && <p>{t("fingeringHint")}</p>}
+              {piano ? <p>{t("pianoFingers")}</p> : showFingering && <p>{t("fingeringHint")}</p>}
               {meta?.partName && <p>{t("part", { name: meta.partName })}</p>}
               {score.credit && <p>{t("credit", { credit: score.credit })}</p>}
             </div>
@@ -629,6 +664,7 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
               canUndo={annotations.canUndo}
               canRedo={annotations.canRedo}
               status={annotations.status}
+              bowing={!piano}
             />
           ) : (
             <PracticeControls
@@ -651,13 +687,17 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
               count={practice.count}
               reference={practice.reference}
               onReference={practice.setReference}
+              guide={piano ? guide : undefined}
+              onGuide={piano ? chooseGuide : undefined}
               listening={practice.listening}
-              onListen={() => void practice.toggleListening()}
+              onListen={piano ? undefined : () => void practice.toggleListening()}
               micError={practice.micError}
               live={practice.live}
               noteName={(midi) => toNotationFull(midiName(midi), notation)}
               accuracy={accuracy}
-            />
+            >
+              <Takes key={score.id} scoreId={score.id} bpm={practice.bpm} />
+            </PracticeControls>
           )}
         </div>
         <p className="sr-only" aria-live="polite">

@@ -1,5 +1,8 @@
 import type { Locale } from "@/i18n/config";
 import type { Melody } from "@/lib/score/melody";
+import { pianoPieces } from "./pianoPieces";
+import { scales } from "./scales";
+import { moreWorks } from "./works";
 
 export type Level = "beginner" | "intermediate" | "advanced";
 
@@ -15,6 +18,10 @@ export interface CatalogEntry {
   source: { file: string; partIndex: number } | { melody: Melody };
   /** A famous theme (an excerpt), not a complete movement. */
   theme?: boolean;
+  /** A generated scale or arpeggio: technique, kept apart from the repertoire. */
+  kind?: "scale";
+  /** Piano pieces are written on a grand staff (a melody with a left hand); everything else is for violin. */
+  instrument?: "piano";
   /** Required attribution for the encoding, when its licence asks for one. */
   credit?: string;
 }
@@ -61,8 +68,11 @@ export const CATALOG: CatalogEntry[] = [
     source: { file: "corelli-op3no1-grave.musicxml", partIndex: 0 },
     credit: "© 2014 Michael Scott Cuthbert, CC BY · music21 corpus",
   },
+  ...moreWorks(),
   ...famousThemes(),
   ...tunes(),
+  ...scales(),
+  ...pianoPieces(),
 ];
 
 /** Famous themes, short enough to read in a sitting; violin-friendly keys where the original isn't. */
@@ -358,8 +368,8 @@ function tunes(): CatalogEntry[] {
           time: [3, 4],
           tempo: 80,
           bars:
-            "A3q | D4h F#4e D4e | F#4h E4q | D4h B3q | A3h A3q | D4h F#4e D4e | F#4h E4e F#4e | A4h.~ | A4h F#4q | " +
-            "A4h F#4e D4e | F#4h E4q | D4h B3q | A3h A3q | D4h F#4e D4e | F#4h E4q | D4h.~ | D4h",
+            "A3q!u | D4h!d (F#4e D4e) | F#4h E4q | D4h B3q | A3h A3q | D4h (F#4e D4e) | F#4h (E4e F#4e) | A4h.~ | A4h F#4q | " +
+            "A4h (F#4e D4e) | F#4h E4q | D4h B3q | A3h A3q | D4h (F#4e D4e) | F#4h E4q | D4h.~ | D4h",
         },
       },
     },
@@ -474,10 +484,10 @@ function tunes(): CatalogEntry[] {
           time: [4, 4],
           tempo: 72,
           bars:
-            "D4e F#4e A4e D5e F#5e D5e A4e F#4e | G4e B4e D5e G5e B5e G5e D5e B4e | " +
-            "E4e A4e C#5e E5e A5e E5e C#5e A4e | D4e F#4e A4e D5e F#5q D5q | " +
-            "B4e D5e F#5e D5e B4e D5e F#5e D5e | A4e C#5e E5e C#5e A4e C#5e E5e C#5e | " +
-            "G4e B4e D5e B4e E4e A4e C#5e A4e | D5h D4h",
+            "(D4e F#4e) (A4e D5e) (F#5e D5e) (A4e F#4e) | (G4e B4e) (D5e G5e) (B5e G5e) (D5e B4e) | " +
+            "(E4e A4e) (C#5e E5e) (A5e E5e) (C#5e A4e) | (D4e F#4e) (A4e D5e) F#5q D5q | " +
+            "(B4e D5e) (F#5e D5e) (B4e D5e) (F#5e D5e) | (A4e C#5e) (E5e C#5e) (A4e C#5e) (E5e C#5e) | " +
+            "(G4e B4e) (D5e B4e) (E4e A4e) (C#5e A4e) | D5h D4h",
         },
       },
     },

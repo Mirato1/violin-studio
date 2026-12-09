@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Mic, MicOff, Pause, Play, Repeat, Square, Timer, TrendingUp, Volume2, VolumeX, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { LivePitch, LoopRange, Trainer } from "@/hooks/usePractice";
@@ -19,7 +20,11 @@ function MetronomeIcon({ className }: { className?: string }) {
   );
 }
 
-const chip = (on: boolean) =>
+/** What the guide plays on a piano score; the player takes whatever it leaves out. */
+export type Guide = "both" | "right" | "left" | "none";
+const GUIDES: Guide[] = ["both", "right", "left", "none"];
+
+export const chip = (on: boolean) =>
   cn(
     "flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] transition-colors",
     on ? "border-annotation text-annotation" : "border-border text-foreground hover:bg-accent"
@@ -42,6 +47,8 @@ export function PracticeControls({
   onMetronome,
   reference,
   onReference,
+  guide,
+  onGuide,
   countIn,
   onCountIn,
   count,
@@ -51,6 +58,7 @@ export function PracticeControls({
   live,
   noteName,
   accuracy,
+  children,
 }: {
   playing: boolean;
   onPlay: () => void;
@@ -68,16 +76,22 @@ export function PracticeControls({
   onMetronome: (on: boolean) => void;
   reference: boolean;
   onReference: (on: boolean) => void;
+  /** Piano scores: a hand selector takes the place of the on/off guide. */
+  guide?: Guide;
+  onGuide?: (guide: Guide) => void;
   countIn: boolean;
   onCountIn: (on: boolean) => void;
   /** Beat being counted before the music starts, or null. */
   count: number | null;
   listening: boolean;
-  onListen: () => void;
+  /** Left out where intonation means nothing (a piano): the microphone controls are not shown. */
+  onListen?: () => void;
   micError: MicError | null;
   live: LivePitch | null;
   noteName: (midi: number) => string;
   accuracy: { inTune: number; total: number } | null;
+  /** Extra controls at the end of the ledge (the recorder). */
+  children?: ReactNode;
 }) {
   const t = useTranslations("Practice");
   const sharp = live && live.cents > 10;
@@ -181,43 +195,68 @@ export function PracticeControls({
         {t("countIn")}
       </button>
 
-      <button type="button" aria-pressed={reference} onClick={() => onReference(!reference)} className={chip(reference)}>
-        {reference ? <Volume2 className="size-4" aria-hidden="true" /> : <VolumeX className="size-4" aria-hidden="true" />}
-        {t("reference")}
-      </button>
-
-      <div className="flex items-center gap-3 border-l pl-4">
-        <button type="button" aria-pressed={listening} onClick={onListen} className={chip(listening)}>
-          {listening ? <Mic className="size-4" aria-hidden="true" /> : <MicOff className="size-4" aria-hidden="true" />}
-          {t("intonation")}
+      {guide && onGuide ? (
+        <div role="group" aria-label={t("guide.label")} title={t("guide.hint")} className="flex h-11 items-center gap-0.5 rounded-full border p-0.5 pl-3.5 text-[13px]">
+          {guide === "none" ? <VolumeX className="size-4" aria-hidden="true" /> : <Volume2 className="size-4" aria-hidden="true" />}
+          <span className="mr-1.5 ml-1 whitespace-nowrap">{t("guide.label")}</span>
+          {GUIDES.map((g) => (
+            <button
+              key={g}
+              type="button"
+              aria-pressed={guide === g}
+              onClick={() => onGuide(g)}
+              className={cn(
+                "h-9 rounded-full px-3 whitespace-nowrap transition-colors",
+                guide === g ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {t(`guide.${g}`)}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <button type="button" aria-pressed={reference} onClick={() => onReference(!reference)} className={chip(reference)}>
+          {reference ? <Volume2 className="size-4" aria-hidden="true" /> : <VolumeX className="size-4" aria-hidden="true" />}
+          {t("reference")}
         </button>
-        {listening && (
-          <div role="status" aria-live="off" className="flex items-center gap-3">
-            <span className="w-12 font-serif text-[26px] leading-none">{live ? noteName(live.note) : "—"}</span>
-            <div className="flex flex-col gap-1">
-              <span className={cn("font-mono text-xs", sharp || flat ? "text-warn" : "text-muted-foreground")}>
-                {live ? `${live.cents > 0 ? "▲ +" : live.cents < 0 ? "▼ −" : ""}${Math.abs(live.cents)} ¢` : t("listening")}
-              </span>
-              <div aria-hidden="true" className="relative h-2.5 w-24">
-                <div className="absolute inset-x-0 top-1 h-0.5 bg-border" />
-                <div className="absolute top-0 left-1/2 h-2.5 w-px bg-muted-foreground" />
-                {live && (
-                  <div
-                    className={cn("absolute -top-0.5 h-3.5 w-[3px] rounded-full", sharp || flat ? "bg-warn" : "bg-annotation")}
-                    style={{ left: `calc(${50 + Math.max(-50, Math.min(50, live.cents))}% - 1.5px)` }}
-                  />
-                )}
+      )}
+
+      {onListen && (
+        <div className="flex items-center gap-3 border-l pl-4">
+          <button type="button" aria-pressed={listening} onClick={onListen} className={chip(listening)}>
+            {listening ? <Mic className="size-4" aria-hidden="true" /> : <MicOff className="size-4" aria-hidden="true" />}
+            {t("intonation")}
+          </button>
+          {listening && (
+            <div role="status" aria-live="off" className="flex items-center gap-3">
+              <span className="w-12 font-serif text-[26px] leading-none">{live ? noteName(live.note) : "—"}</span>
+              <div className="flex flex-col gap-1">
+                <span className={cn("font-mono text-xs", sharp || flat ? "text-warn" : "text-muted-foreground")}>
+                  {live ? `${live.cents > 0 ? "▲ +" : live.cents < 0 ? "▼ −" : ""}${Math.abs(live.cents)} ¢` : t("listening")}
+                </span>
+                <div aria-hidden="true" className="relative h-2.5 w-24">
+                  <div className="absolute inset-x-0 top-1 h-0.5 bg-border" />
+                  <div className="absolute top-0 left-1/2 h-2.5 w-px bg-muted-foreground" />
+                  {live && (
+                    <div
+                      className={cn("absolute -top-0.5 h-3.5 w-[3px] rounded-full", sharp || flat ? "bg-warn" : "bg-annotation")}
+                      style={{ left: `calc(${50 + Math.max(-50, Math.min(50, live.cents))}% - 1.5px)` }}
+                    />
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        )}
-        {micError && <span role="alert" className="max-w-56 text-xs text-destructive">{t(`micError.${micError}`)}</span>}
-        {accuracy && accuracy.total > 0 && (
-          <span className="font-mono text-xs text-muted-foreground">
-            {t("accuracy", { percent: Math.round((accuracy.inTune / accuracy.total) * 100), total: accuracy.total })}
-          </span>
-        )}
-      </div>
+          )}
+          {micError && <span role="alert" className="max-w-56 text-xs text-destructive">{t(`micError.${micError}`)}</span>}
+          {accuracy && accuracy.total > 0 && (
+            <span className="font-mono text-xs text-muted-foreground">
+              {t("accuracy", { percent: Math.round((accuracy.inTune / accuracy.total) * 100), total: accuracy.total })}
+            </span>
+          )}
+        </div>
+      )}
+
+      {children}
     </div>
   );
 }

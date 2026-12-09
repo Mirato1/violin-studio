@@ -17,7 +17,9 @@ export default async function TheoryPage() {
   const tabs = await getTranslations("Fingers.tabs");
   const locale = (await getLocale()) as Locale;
 
-  const catalog: TheoryPiece[] = CATALOG.map((e) => ({
+  // Scales are left out: naming notes that only climb and descend by step is no quiz.
+  // So are piano pieces: the quiz asks for violin fingers.
+  const catalog: TheoryPiece[] = CATALOG.filter((e) => !e.kind && e.instrument !== "piano").map((e) => ({
     id: CATALOG_PREFIX + e.slug,
     title: e.title[locale],
     composer: e.composer,

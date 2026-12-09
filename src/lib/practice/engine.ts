@@ -1,26 +1,34 @@
 /**
- * Playback for practice: reference violin, metronome, looping and tempo changes,
+ * Playback for practice: reference violin (or piano), metronome, looping and tempo changes,
  * all on Tone's transport so the tempo can change without rescheduling.
  * Positions are quarter notes (Tone's transport beat = quarter note).
  */
 import * as Tone from "tone";
 import { createViolinSynth, disposeViolinSynth, type ViolinSynthEngine } from "@/lib/audio/violinSynth";
 import { bindMasterVolume } from "@/lib/audio/masterTone";
-import type { Timeline } from "./timeline";
+import { pianoVoice } from "@/lib/audio/piano";
+import type { Instrument } from "@/lib/score/instrument";
+import type { Timeline, TimelineNote } from "./timeline";
 
 const ticks = (quarters: number) => `${Math.round(quarters * Tone.getTransport().PPQ)}i`;
+
+/** Which hand of a piano score the guide plays. */
+export type Hands = "both" | "right" | "left";
 
 export interface EngineOptions {
   reference: boolean;
   metronome: boolean;
+  hands: Hands;
 }
 
 export class PracticeEngine {
+  /** What plays the notes: the violin synth, or the piano voice shared with the keyboard page. */
+  private voice: Tone.PolySynth | null = null;
   private violin: ViolinSynthEngine | null = null;
   private click: Tone.Synth | null = null;
   private timeline: Timeline | null = null;
   private beat = 1;
-  private options: EngineOptions = { reference: true, metronome: false };
+  private options: EngineOptions = { reference: true, metronome: false, hands: "both" };
   private loopHandlers = new Set<() => void>();
   private endHandlers = new Set<() => void>();
   private countHandlers = new Set<(beat: number | null) => void>();
@@ -30,11 +38,16 @@ export class PracticeEngine {
   private onTransportLoop = () => this.loopHandlers.forEach((h) => h());
 
   /** Must be called from a user gesture (browsers block audio otherwise). */
-  async init() {
+  async init(instrument: Instrument = "violin") {
     await Tone.start();
     bindMasterVolume();
-    if (this.violin) return;
-    this.violin = await createViolinSynth();
+    if (this.voice) return;
+    if (instrument === "piano") {
+      this.voice = pianoVoice();
+    } else {
+      this.violin = await createViolinSynth();
+      this.voice = this.violin.synth;
+    }
     this.click = new Tone.Synth({
       oscillator: { type: "square" },
       envelope: { attack: 0.001, decay: 0.04, sustain: 0, release: 0.02 },
@@ -55,15 +68,15 @@ export class PracticeEngine {
     const transport = Tone.getTransport();
     transport.cancel();
     const timeline = this.timeline;
-    if (!timeline || !this.violin || !this.click) return;
-    const violin = this.violin.synth;
+    if (!timeline || !this.voice || !this.click) return;
+    const voice = this.voice;
     const click = this.click;
 
     for (const note of timeline.notes) {
       const frequency = Tone.Frequency(note.midi, "midi").toFrequency();
       const duration = ticks(Math.max(0.05, note.end - note.start) * 0.95);
       transport.schedule((time) => {
-        if (this.options.reference) violin.triggerAttackRelease(frequency, duration, time);
+        if (this.options.reference && this.inGuide(note)) voice.triggerAttackRelease(frequency, duration, time);
       }, ticks(note.start));
     }
 
@@ -85,9 +98,16 @@ export class PracticeEngine {
     }, ticks(timeline.length));
   }
 
+  /** On a grand staff the upper staff is the right hand; a single staff counts as the right hand. */
+  private inGuide(note: TimelineNote) {
+    const { hands } = this.options;
+    return hands === "both" || (hands === "right") === (note.staff <= 1);
+  }
+
   setOptions(options: Partial<EngineOptions>) {
+    const silenced = options.reference === false || (options.hands != null && options.hands !== this.options.hands);
     this.options = { ...this.options, ...options };
-    if (options.reference === false) this.violin?.synth.releaseAll();
+    if (silenced) this.voice?.releaseAll();
   }
 
   setBpm(bpm: number) {
@@ -177,13 +197,13 @@ export class PracticeEngine {
       return;
     }
     Tone.getTransport().pause();
-    this.violin?.synth.releaseAll();
+    this.voice?.releaseAll();
   }
 
   stop() {
     this.clearCount();
     Tone.getTransport().stop();
-    this.violin?.synth.releaseAll();
+    this.voice?.releaseAll();
   }
 
   get paused() {
@@ -225,8 +245,11 @@ export class PracticeEngine {
     transport.cancel();
     transport.loop = false;
     transport.off("loop", this.onTransportLoop);
+    // The piano voice is shared with the rest of the app: silence it, never dispose it.
+    this.voice?.releaseAll();
     if (this.violin) disposeViolinSynth(this.violin);
     this.click?.dispose();
+    this.voice = null;
     this.violin = null;
     this.click = null;
   }

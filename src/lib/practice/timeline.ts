@@ -7,6 +7,8 @@ export interface TimelineNote {
   start: number;
   end: number;
   measureId: string;
+  /** Staff the note is written on: on a grand staff 1 is the right hand and 2 the left. */
+  staff: number;
 }
 
 export interface TimelineMeasure {
@@ -23,8 +25,8 @@ export interface Timeline {
   tempo: number | null;
 }
 
-/** Build a playback timeline from Verovio's timemap and the notes' MIDI pitches. */
-export function buildTimeline(timemap: TimeMapEntry[], midiById: Map<string, number>): Timeline {
+/** Build a playback timeline from Verovio's timemap and the notes' MIDI pitches (and staves, when there are two). */
+export function buildTimeline(timemap: TimeMapEntry[], midiById: Map<string, number>, staffById?: Map<string, number>): Timeline {
   const notes: TimelineNote[] = [];
   const measures: TimelineMeasure[] = [];
   const open = new Map<string, { start: number; measureId: string }>();
@@ -46,7 +48,7 @@ export function buildTimeline(timemap: TimeMapEntry[], midiById: Map<string, num
     for (const id of entry.off ?? []) {
       const o = open.get(id);
       const midi = midiById.get(id);
-      if (o && midi != null && q > o.start) notes.push({ id, midi, start: o.start, end: q, measureId: o.measureId });
+      if (o && midi != null && q > o.start) notes.push({ id, midi, start: o.start, end: q, measureId: o.measureId, staff: staffById?.get(id) ?? 1 });
       open.delete(id);
     }
     for (const id of entry.on ?? []) open.set(id, { start: q, measureId });

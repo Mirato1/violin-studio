@@ -7,7 +7,7 @@
 export type Bowing = "down" | "up";
 
 export interface NoteMarks {
-  /** 0 = open string, 1–4 = finger. Overrides the suggestion and the file's own fingering. */
+  /** 0 = open string, 1–4 = finger (1–5 on the piano). Overrides the suggestion and the file's own fingering. */
   finger?: number;
   bow?: Bowing;
 }
@@ -58,7 +58,7 @@ export function sanitizeAnnotations(input: unknown): AnnotationDoc {
       if (!ID.test(noteId) || !value || typeof value !== "object") continue;
       const v = value as Record<string, unknown>;
       const marks: NoteMarks = {};
-      if (typeof v.finger === "number" && Number.isInteger(v.finger) && v.finger >= 0 && v.finger <= 4) {
+      if (typeof v.finger === "number" && Number.isInteger(v.finger) && v.finger >= 0 && v.finger <= 5) {
         marks.finger = v.finger;
       }
       if (v.bow === "up" || v.bow === "down") marks.bow = v.bow;

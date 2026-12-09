@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PracticeEngine } from "@/lib/practice/engine";
+import { PracticeEngine, type Hands } from "@/lib/practice/engine";
 import { median, PitchListener, type MicError } from "@/lib/practice/pitch";
 import { notesAt, type Timeline, type TimelineNote } from "@/lib/practice/timeline";
+import type { Instrument } from "@/lib/score/instrument";
 
 export interface LoopRange {
   /** Measure indexes (inclusive) into `timeline.measures`. */
@@ -32,7 +33,12 @@ const LIVE_UPDATE_MS = 100;
 
 const signature = (t: Timeline) => `${t.length}:${t.notes.length}:${t.notes.map((n) => n.id).join(",")}`;
 
-export function usePractice(timeline: Timeline | null, beat: number, onFrame: (q: number, active: TimelineNote[]) => void) {
+export function usePractice(
+  timeline: Timeline | null,
+  beat: number,
+  onFrame: (q: number, active: TimelineNote[]) => void,
+  instrument: Instrument = "violin"
+) {
   const engineRef = useRef<PracticeEngine | null>(null);
   const listenerRef = useRef<PitchListener | null>(null);
   const loadedSignature = useRef("");
@@ -42,6 +48,8 @@ export function usePractice(timeline: Timeline | null, beat: number, onFrame: (q
   const [loop, setLoopState] = useState<LoopRange | null>(null);
   const [metronome, setMetronome] = useState(false);
   const [reference, setReference] = useState(true);
+  /** Piano: the hand(s) the guide plays; the player takes the other. */
+  const [hands, setHands] = useState<Hands>("both");
   const [countIn, setCountIn] = useState(true);
   const [count, setCount] = useState<number | null>(null);
   const [trainer, setTrainer] = useState<Trainer>({ enabled: false, target: 120, step: 4 });
@@ -75,8 +83,8 @@ export function usePractice(timeline: Timeline | null, beat: number, onFrame: (q
     engineRef.current?.setBpm(effectiveBpm);
   }, [effectiveBpm]);
   useEffect(() => {
-    engineRef.current?.setOptions({ metronome, reference });
-  }, [metronome, reference]);
+    engineRef.current?.setOptions({ metronome, reference, hands });
+  }, [metronome, reference, hands]);
   useEffect(() => {
     engineRef.current?.setLoop(loopQuarters(loop));
   }, [loop, loopQuarters]);
@@ -153,7 +161,7 @@ export function usePractice(timeline: Timeline | null, beat: number, onFrame: (q
   const ensureEngine = useCallback(async () => {
     if (engineRef.current) return engineRef.current;
     const engine = new PracticeEngine();
-    await engine.init();
+    await engine.init(instrument);
     engine.onEnd(() => {
       setPlaying(false);
       samples.current.forEach((_, id) => finishNote(id));
@@ -168,7 +176,7 @@ export function usePractice(timeline: Timeline | null, beat: number, onFrame: (q
     });
     engineRef.current = engine;
     return engine;
-  }, [finishNote]);
+  }, [finishNote, instrument]);
 
   const play = useCallback(async () => {
     const engine = await ensureEngine();
@@ -180,13 +188,13 @@ export function usePractice(timeline: Timeline | null, beat: number, onFrame: (q
       engine.load(tl, beat);
     }
     engine.setBpm(current);
-    engine.setOptions({ metronome, reference });
+    engine.setOptions({ metronome, reference, hands });
     const quarters = loopQuarters(range);
     engine.setLoop(quarters);
     judged.current.clear();
     engine.play(quarters?.start ?? 0, countIn);
     setPlaying(true);
-  }, [ensureEngine, beat, metronome, reference, countIn, loopQuarters]);
+  }, [ensureEngine, beat, metronome, reference, hands, countIn, loopQuarters]);
 
   const pause = useCallback(() => {
     engineRef.current?.pause();
@@ -248,6 +256,8 @@ export function usePractice(timeline: Timeline | null, beat: number, onFrame: (q
     setMetronome,
     reference,
     setReference,
+    hands,
+    setHands,
     countIn,
     setCountIn,
     count,

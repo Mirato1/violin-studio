@@ -47,6 +47,7 @@ export function AnnotationTray({
   canUndo,
   canRedo,
   status,
+  bowing = true,
 }: {
   tool: Tool;
   onTool: (tool: Tool) => void;
@@ -55,13 +56,15 @@ export function AnnotationTray({
   canUndo: boolean;
   canRedo: boolean;
   status: SaveStatus;
+  /** Bow marks only make sense on a bowed instrument. */
+  bowing?: boolean;
 }) {
   const t = useTranslations("Annotate");
 
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
       <div role="toolbar" aria-label={t("tools")} className="flex flex-wrap items-center gap-0.5">
-        {TOOLS.map(({ id, icon }) => (
+        {TOOLS.filter(({ id }) => bowing || id !== "bow").map(({ id, icon }) => (
           <button
             key={id}
             type="button"

@@ -1,6 +1,8 @@
 import { CATALOG, CATALOG_PREFIX, findCatalogEntry, type Level } from "@/data/catalog";
 import type { Locale } from "@/i18n/config";
+import { detectInstrument, type Instrument } from "@/lib/score/instrument";
 import { melodyToMusicXml } from "@/lib/score/melody";
+import { isPianoScore, pianoScoreToMusicXml } from "@/lib/score/pianoScore";
 import { scores } from "./repository";
 
 export interface LibraryItem {
@@ -9,9 +11,13 @@ export interface LibraryItem {
   composer: string;
   source: "catalog" | "upload";
   level?: Level;
+  /** A generated scale or arpeggio, listed apart from the repertoire. */
+  kind?: "scale";
+  /** Set on piano pieces, which are listed apart from the violin repertoire. */
+  instrument?: "piano";
 }
 
-/** Catalog works plus the user's uploads, newest uploads first. */
+/** The user's uploads (newest first), then catalog works, then scales and arpeggios. Piano pieces keep their catalog order. */
 export async function getLibrary(locale: Locale): Promise<LibraryItem[]> {
   let uploads: LibraryItem[] = [];
   try {
@@ -31,9 +37,11 @@ export async function getLibrary(locale: Locale): Promise<LibraryItem[]> {
     composer: e.composer,
     source: "catalog",
     level: e.level,
+    kind: e.kind,
+    instrument: e.instrument,
   }));
 
-  return [...uploads, ...catalog];
+  return [...uploads, ...catalog.filter((i) => !i.kind), ...catalog.filter((i) => i.kind)];
 }
 
 export type ScoreSource =
@@ -48,6 +56,8 @@ export interface OpenScore {
   origin: "catalog" | "upload";
   level?: Level;
   credit?: string;
+  /** What the workspace is set up for: uploads are recognised from their MusicXML. */
+  instrument: Instrument;
 }
 
 export async function getOpenScore(id: string, locale: Locale): Promise<OpenScore | null> {
@@ -59,9 +69,15 @@ export async function getOpenScore(id: string, locale: Locale): Promise<OpenScor
       composer: entry.composer,
       source:
         "melody" in entry.source
-          ? { kind: "inline", musicxml: melodyToMusicXml(entry.source.melody) }
+          ? {
+              kind: "inline",
+              musicxml: isPianoScore(entry.source.melody)
+                ? pianoScoreToMusicXml(entry.source.melody)
+                : melodyToMusicXml(entry.source.melody),
+            }
           : { kind: "url", url: `/catalog/${entry.source.file}`, partIndex: entry.source.partIndex },
       origin: "catalog",
+      instrument: entry.instrument ?? "violin",
       level: entry.level,
       credit: entry.credit,
     };
@@ -75,5 +91,6 @@ export async function getOpenScore(id: string, locale: Locale): Promise<OpenScor
     composer: stored.composer,
     source: { kind: "inline", musicxml: stored.musicxml },
     origin: "upload",
+    instrument: detectInstrument(stored.musicxml),
   };
 }

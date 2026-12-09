@@ -130,6 +130,17 @@ export function noteMidis(xml: string): Map<string, number> {
   return out;
 }
 
+/** Staff of every note written below the top one (a piano's left hand is staff 2), by the id from `stampIds`. */
+export function noteStaves(xml: string): Map<string, number> {
+  const doc = parse(xml);
+  const out = new Map<string, number>();
+  for (const staff of Array.from(doc.querySelectorAll("part note[id] > staff"))) {
+    const n = Number(staff.textContent);
+    if (n > 1) out.set(staff.parentElement!.getAttribute("id")!, n);
+  }
+  return out;
+}
+
 const BOW_TAG = { down: "down-bow", up: "up-bow" } as const;
 
 /** Write the user's fingerings and bowings into the score; they replace whatever the file had. */
