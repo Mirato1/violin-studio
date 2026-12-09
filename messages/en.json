@@ -33,7 +33,11 @@
       "intermediate": "Intermediate",
       "advanced": "Advanced"
     },
-    "uploaded": "Imported"
+    "uploaded": "Imported",
+    "scales": "Scales",
+    "scalesHeading": "Scales and arpeggios",
+    "piano": "Piano",
+    "pianoHeading": "Piano"
   },
   "Import": {
     "button": "Import MusicXML",
@@ -62,7 +66,8 @@
     "confirmDelete": "Delete this score?",
     "confirmYes": "Yes, delete",
     "confirmNo": "Cancel",
-    "deleteError": "Couldn’t delete it."
+    "deleteError": "Couldn’t delete it.",
+    "pianoFingers": "The numbers are fingers: 1 is the thumb and 5 the little finger, in both hands. Right-hand fingers are above the notes, left-hand fingers below."
   },
   "Flashcards": {
     "title": "Sight reading",
@@ -215,7 +220,15 @@
     },
     "countIn": "Count-in",
     "countInHint": "Counts one bar before starting",
-    "counting": "Count-in: {beat}"
+    "counting": "Count-in: {beat}",
+    "guide": {
+      "label": "Guide",
+      "hint": "Choose which hand the guide plays: you play the one you don't hear.",
+      "both": "Both",
+      "right": "Right",
+      "left": "Left",
+      "none": "Neither"
+    }
   },
   "Volume": {
     "title": "Master volume",
@@ -331,11 +344,15 @@
       "title": "Tune the violin",
       "description": "Tap a string to hold its note; tap it again to stop.",
       "how": "Tune the A first. Then play the strings in pairs (A and D, D and G, A and E) until they sound still, with no wobble."
-    }
+    },
+    "quick": "Drone and metronome",
+    "quickSounding": "Drone and metronome (sounding)",
+    "quickLoading": "Loading…",
+    "allTools": "Tuner, open strings and more in Tools"
   },
   "Piano": {
     "title": "Piano",
-    "description": "Starting from zero: the keyboard, the five-finger position, the first scales with their fingering, and the three main chords. Press any key to hear it and see it on the staff.",
+    "description": "Starting from zero: the keyboard, the five-finger position, the first scales with their fingering and the three main chords. Play any key, on screen or on a MIDI keyboard, to hear it and see it on the staff.",
     "keyboard": "Keyboard, C3 to C6",
     "loading": "Engraving…",
     "middleC": "Middle C",
@@ -396,6 +413,30 @@
         "title": "Hands together",
         "body": "Don't join them until each one comes out alone without thinking. Then put them together at half speed. If it stalls, isolate the two bars that cause trouble."
       }
+    },
+    "tabs": {
+      "label": "Piano sections",
+      "keyboard": "Keyboard and exercises",
+      "reading": "Read at the keyboard",
+      "pieces": "Pieces"
+    },
+    "midi": {
+      "connect": "Connect MIDI keyboard",
+      "retry": "Try again",
+      "requesting": "Waiting for the browser's permission…",
+      "connected": "Connected: {names}",
+      "noDevices": "No MIDI keyboard found. Plug it in and switch it on: it connects by itself.",
+      "denied": "The browser did not give permission to use MIDI. Allow it in the site permissions and try again.",
+      "unsupported": "This browser cannot read MIDI keyboards (Safari and iPhone/iPad do not allow it). Try Chrome, Edge or Firefox on a computer, or use the on-screen keyboard."
+    },
+    "follow": {
+      "start": "Play it myself",
+      "exit": "Exit",
+      "again": "Again",
+      "progress": "{done} of {total}",
+      "next": "play the marked key with finger {finger}",
+      "wrong": "that was {played}; the marked key takes finger {finger}",
+      "done": "{count, plural, =0 {Complete, no mistakes.} one {Complete, with one mistake.} other {Complete, with # mistakes.}}"
     }
   },
   "Fingers": {
@@ -664,5 +705,300 @@
         }
       }
     }
+  },
+  "Signs": {
+    "tab": "Signs",
+    "title": "Signs on the score",
+    "description": "Everything around the notes tells you how to play them: what the bow does, which finger to use, how loud, and where the music goes next. Look at each sign, read what to do and hear the difference.",
+    "listen": "Listen",
+    "stop": "Stop",
+    "listenTo": "Listen: {title}",
+    "loading": "Engraving…",
+    "error": "The example could not be drawn.",
+    "notation": "Notated example: {title}",
+    "groups": {
+      "bow": {
+        "title": "The bow",
+        "description": "Which way the bow travels, how many notes go in each stroke, and how each one starts and ends."
+      },
+      "hand": {
+        "title": "Fingers and strings",
+        "description": "The numbers and words that tell you where, and with what, to play each note."
+      },
+      "expression": {
+        "title": "Volume and expression",
+        "description": "How loud to play, how to change gradually, and when to linger on a note."
+      },
+      "route": {
+        "title": "The road map",
+        "description": "The signs that send you back, make you skip bars, or end the piece before the last bar."
+      }
+    },
+    "cards": {
+      "bowing": {
+        "title": "Down-bow and up-bow",
+        "text": "⊓ is a down-bow: from the frog towards the tip. V is an up-bow: from the tip towards the frog. With no marks you alternate, one stroke per note, starting down-bow on the strong beat: that is détaché."
+      },
+      "slur": {
+        "title": "Slur",
+        "text": "A curve over different notes: play them all in one bow, without breaking the sound (legato). The bow keeps travelling and only the fingers change."
+      },
+      "tie": {
+        "title": "Tie",
+        "text": "A curve between two notes of the same pitch: one sound that lasts as long as both together. The bow does not change direction or attack again."
+      },
+      "staccato": {
+        "title": "Staccato",
+        "text": "A dot above or below the note: short, and separated from the next one. Stop the bow between notes without lifting it off the string."
+      },
+      "slurredStaccato": {
+        "title": "Staccato in one bow",
+        "text": "Dots under a slur: short notes, all in the same bow direction. Stop the bow after each one and carry on the same way, without changing direction."
+      },
+      "accent": {
+        "title": "Accent",
+        "text": "A marked attack at the start of the note: more weight and a fast bow at first, then release. With the notes well separated, that bite is martelé."
+      },
+      "tenuto": {
+        "title": "Tenuto",
+        "text": "The dash: hold the note for its full value, right up to the next one. Keep the bow glued to the string, with the same weight from end to end."
+      },
+      "fingering": {
+        "title": "Fingering",
+        "text": "The small numbers are fingers: 1 is the index and 4 the little finger; 0 is the open string. If it says 4 where an open string would work, use the 4: it is asked for on purpose."
+      },
+      "strings": {
+        "title": "String indication",
+        "text": "Roman numerals say which string to play on: I is E, II is A, III is D and IV is G. It may also say “sul G”: everything on the G string until the marking changes."
+      },
+      "pizzicato": {
+        "title": "Pizzicato and arco",
+        "text": "“pizz.” means pluck the string with your right index finger, still holding the bow. Carry on like that until it says “arco”: then go back to the bow."
+      },
+      "dynamics": {
+        "title": "Dynamics",
+        "text": "p (piano) is soft, mf (mezzo-forte) is medium and f (forte) is loud. To play louder: more weight, more bow speed and the bow closer to the bridge. A dynamic holds until the next one."
+      },
+      "hairpins": {
+        "title": "Crescendo and diminuendo",
+        "text": "Hairpins: the one that opens asks you to get louder little by little, and the one that closes to get softer. They are also written as words: “cresc.” and “dim.”."
+      },
+      "fermata": {
+        "title": "Fermata",
+        "text": "Stay on that note longer than written; the pulse stops. If it is the last note, hold it until it sounds like an ending."
+      },
+      "repeat": {
+        "title": "Repeat",
+        "text": "Barlines with two dots enclose a passage: play what is inside twice. If there is no start repeat, go back to the beginning of the piece."
+      },
+      "endings": {
+        "title": "1st and 2nd endings",
+        "text": "The first time, play the bracket marked 1 and repeat. The second time, skip bracket 1 and go straight to bracket 2."
+      },
+      "daCapo": {
+        "title": "D.C. al Fine",
+        "text": "Da capo: when you reach “D.C. al Fine”, go back to the beginning and play up to the word “Fine”. The piece ends there, even though the page goes on."
+      }
+    }
+  },
+  "Intervals": {
+    "title": "Intervals are hand shapes",
+    "description": "The distance between two notes shows on paper and is felt in the hand: the same leap on the staff is always the same move of the fingers. Pick an interval and see it on the fingerboard.",
+    "choose": "Interval",
+    "names": {
+      "second": "Second",
+      "third": "Third",
+      "fourth": "Fourth",
+      "fifth": "Fifth",
+      "sixth": "Sixth",
+      "octave": "Octave"
+    },
+    "board": "{interval} on the fingerboard: from {from} to {to}",
+    "fingered": "{string} string, finger {finger}",
+    "openString": "open {string} string",
+    "example": "{from} – {to}: from {whereFrom} to {whereTo}",
+    "staff": "{from} and {to} on the staff",
+    "loading": "Engraving…",
+    "handTitle": "In the hand",
+    "paperTitle": "On paper",
+    "hand": {
+      "second": "The next finger on the same string: 1 to 2, 2 to 3. Touching for a half step, apart for a whole step.",
+      "third": "Skip a finger on the same string: 1 to 3, or open string to 2.",
+      "fourth": "Go to the next string up with one finger less: 1 to open, 2 to 1, 3 to 2.",
+      "fifth": "The same finger on the neighbouring string. The most useful one: the finger does not move, only the string changes, and you can even stop both strings at once with the same finger.",
+      "sixth": "The neighbouring string and one finger more: open to 1, 1 to 2.",
+      "octave": "The neighbouring string and three fingers more: open to 3, 1 to 4. It is the same note, higher."
+    },
+    "paper": {
+      "second": "From a line to the space next to it, or the other way round: the two notes touch.",
+      "third": "From a line to the next line, or from a space to the next space.",
+      "fourth": "From a line to a space (or the reverse), skipping a line and a space.",
+      "fifth": "From a line to a line skipping one, or from a space to a space skipping one.",
+      "sixth": "From a line to a space (or the reverse), with two lines in between.",
+      "octave": "From a line to a space (or the reverse), with three lines in between. The note has the same name."
+    },
+    "listen": "Listen",
+    "stop": "Stop"
+  },
+  "Takes": {
+    "record": "Record",
+    "recordHint": "Record a take with the microphone (up to {minutes} minutes)",
+    "stop": "Stop recording",
+    "recording": "Recording",
+    "takes": "Takes",
+    "title": "Takes of this piece",
+    "close": "Close",
+    "empty": "No takes yet. Record yourself and listen back: it is the quickest way to hear what needs fixing.",
+    "compareHint": "Play the latest, then an older one: that is where you hear the progress.",
+    "latest": "latest",
+    "saving": "Saving the take…",
+    "uploadError": "Couldn’t save the {duration} take.",
+    "retry": "Retry",
+    "discard": "Discard",
+    "loadError": "Couldn’t load the takes.",
+    "delete": "Delete take",
+    "confirmDelete": "Delete this take?",
+    "confirmYes": "Delete",
+    "confirmNo": "Cancel",
+    "deleteError": "Couldn’t delete it.",
+    "micError": {
+      "unsupported": "Recording needs HTTPS (or localhost) and a supported browser.",
+      "denied": "Microphone permission denied.",
+      "failed": "Couldn’t open the microphone."
+    }
+  },
+  "Scan": {
+    "open": "Before you play",
+    "title": "Before you play",
+    "description": "Thirty seconds looking at the score, in this order, before the first note.",
+    "more": "{count} more",
+    "clef": {
+      "G": "Treble clef",
+      "F": "Bass clef",
+      "C": "C clef"
+    },
+    "unit": {
+      "1": "whole note",
+      "2": "half note",
+      "4": "quarter note",
+      "8": "eighth note",
+      "16": "sixteenth note"
+    },
+    "unitCount": {
+      "1": "{count, plural, one {# whole note} other {# whole notes}}",
+      "2": "{count, plural, one {# half note} other {# half notes}}",
+      "4": "{count, plural, one {# quarter note} other {# quarter notes}}",
+      "8": "{count, plural, one {# eighth note} other {# eighth notes}}",
+      "16": "{count, plural, one {# sixteenth note} other {# sixteenth notes}}"
+    },
+    "key": {
+      "title": "Clef and key signature",
+      "none": "No sharps or flats in the key signature: every note is natural.",
+      "sharps": "{count, plural, one {# sharp} other {# sharps}}: every {notes} is sharp.",
+      "flats": "{count, plural, one {# flat} other {# flats}}: every {notes} is flat.",
+      "hand": "The hand in first position: {shapes}.",
+      "string": "{string} string, {fingers}",
+      "together": "{a} and {b} together",
+      "low1": "low 1, next to the nut",
+      "apart": "fingers apart",
+      "changes": "Watch out: the key signature changes later on.",
+      "unknown": "The score gives no key signature."
+    },
+    "time": {
+      "title": "Time signature",
+      "simple": "{signature}: {beats, plural, one {# beat} other {# beats}} per bar; the {unit} gets the beat.",
+      "compound": "{signature}: {pulses, plural, one {# beat} other {# beats}} per bar; each beat is a dotted quarter (three eighths).",
+      "pickup": "It starts with a pickup: the first bar has only {length}. Count the rest of the bar before you come in.",
+      "changes": "Watch out: the time signature changes later on.",
+      "unknown": "The score gives no time signature."
+    },
+    "tempo": {
+      "title": "Tempo",
+      "written": "Written tempo: ♩ = {bpm}. For a first reading, play at ♩ = {slow}.",
+      "none": "No tempo is written. For a first reading, start around ♩ = {slow}.",
+      "use": "Set ♩ = {slow} in Practice"
+    },
+    "repeats": {
+      "title": "What repeats",
+      "lead": "Look: {items}.",
+      "item": "{count, plural, one {bar {from} returns as bar {to}} other {bars {from} return as {to}}}",
+      "tip": "Read one, play two.",
+      "none": "No bar comes back exactly the same."
+    },
+    "accidentals": {
+      "title": "Accidentals outside the key",
+      "item": "{note} in {count, plural, one {bar} other {bars}} {bars}.",
+      "none": "None: everything comes from the key signature."
+    },
+    "range": {
+      "title": "Range and strings",
+      "span": "From {low} to {high}.",
+      "first": "It all fits in first position, on the {strings} {count, plural, one {string} other {strings}}.",
+      "shift": "It goes above {top}: you will need to shift.",
+      "tooLow": "It goes below {open}, the violin’s lowest string.",
+      "none": "There are no notes in the score.",
+      "titlePiano": "Range",
+      "piano": "The right hand goes from {low} to {high}."
+    },
+    "leap": {
+      "title": "The largest leap",
+      "item": "{interval}: from {from} to {to}, in bar {bar}. Prepare the finger or the string crossing before you get there.",
+      "wide": "More than an octave ({semitones} semitones): from {from} to {to}, in bar {bar}. Prepare the string crossing before you get there.",
+      "none": "No leaps: it only moves by repeated notes.",
+      "piano": "{interval}: from {from} to {to}, in bar {bar}. Prepare the hand before you get there.",
+      "pianoWide": "More than an octave ({semitones} semitones): from {from} to {to}, in bar {bar}. Look at the key you are landing on before you jump."
+    },
+    "interval": {
+      "1": "A half step",
+      "2": "A whole step",
+      "3": "A minor third",
+      "4": "A major third",
+      "5": "A fourth",
+      "6": "A tritone",
+      "7": "A fifth",
+      "8": "A minor sixth",
+      "9": "A major sixth",
+      "10": "A minor seventh",
+      "11": "A major seventh",
+      "12": "An octave"
+    }
+  },
+  "PianoReading": {
+    "title": "Read at the keyboard",
+    "description": "A note appears on the staff: play its key, on screen or on a MIDI keyboard. No note names in between, and the octave counts: it has to be that C, not any C. On the on-screen keyboard only the Cs are named, to find the octave.",
+    "hint": "Landmarks: middle C sits on the ledger line between the two staves; in treble clef, G is the 2nd line; in bass clef, F is the 4th line. Count the rest from there.",
+    "settings": {
+      "clef": "Clef",
+      "range": "Range",
+      "notes": "Notes"
+    },
+    "clefs": {
+      "treble": "Treble",
+      "bass": "Bass",
+      "both": "Both"
+    },
+    "ranges": {
+      "staff": "Inside the staff",
+      "ledger": "With ledger lines"
+    },
+    "notes": {
+      "naturals": "Naturals only",
+      "accidentals": "With sharps and flats"
+    },
+    "prompt": "Which key is it?",
+    "loading": "Drawing…",
+    "keyboard": "Keyboard, C3 to C6, to answer",
+    "right": "Right: {note}",
+    "wrong": "It was {note}; you played {played}. The right key is marked.",
+    "stats": {
+      "accuracy": "Correct",
+      "streak": "Streak",
+      "best": "Best streak"
+    }
+  },
+  "PianoPieces": {
+    "title": "Piano pieces",
+    "description": "First pieces on two staves, from easiest to hardest: one hand at a time in the C position, then both hands over a held bass, the three main chords in the left hand, and the first scales.",
+    "hint": "They open on the music stand. Under “Practise”, choose which hand the guide plays and play the other yourself; once that works, try both."
   }
 }

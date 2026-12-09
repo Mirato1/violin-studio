@@ -5,6 +5,7 @@
  */
 import * as Tone from "tone";
 import { bindMasterVolume } from "./masterTone";
+import { setToolsSounding } from "./toolsStatus";
 
 export const MIN_BPM = 40;
 export const MAX_BPM = 208;
@@ -60,6 +61,7 @@ function load() {
 
 function update(next: Partial<ToolsState>) {
   state = { ...state, ...next };
+  setToolsSounding(state.drone.on || state.metronome.on || state.strings.length > 0);
   try {
     localStorage.setItem(
       STORAGE_KEY,

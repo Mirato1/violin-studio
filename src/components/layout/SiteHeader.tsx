@@ -5,6 +5,7 @@ import { Wordmark } from "@/components/brand/Logo";
 import { NavLink } from "./NavLink";
 import { LanguageToggle } from "./LanguageToggle";
 import { NotationToggle } from "./NotationToggle";
+import { QuickTools } from "./QuickTools";
 import { ThemeToggle } from "./ThemeToggle";
 import { VolumeControl } from "./VolumeControl";
 
@@ -56,6 +57,7 @@ export async function SiteHeader() {
           abc={t("notationAbc")}
           solfege={t("notationSolfege")}
         />
+        <QuickTools />
         <VolumeControl />
         <LanguageToggle label={t("language")} />
         <ThemeToggle label={t("toggleTheme")} />
