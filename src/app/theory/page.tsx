@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CATALOG, CATALOG_PREFIX } from "@/data/catalog";
+import { TheoryTabs } from "@/components/theory/TheoryTabs";
 import { TheoryTrainer, type TheoryPiece } from "@/components/theory/TheoryTrainer";
 import { keyName } from "@/lib/score/keys";
 import { scores } from "@/lib/scores/repository";
@@ -13,6 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function TheoryPage() {
   const t = await getTranslations("Theory");
+  const tabs = await getTranslations("Fingers.tabs");
   const locale = (await getLocale()) as Locale;
 
   const catalog: TheoryPiece[] = CATALOG.map((e) => ({
@@ -42,6 +44,7 @@ export default async function TheoryPage() {
         <h1 className="font-serif text-5xl tracking-tight">{t("title")}</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">{t("description")}</p>
       </div>
+      <TheoryTabs label={tabs("label")} names={tabs("names")} fingers={tabs("fingers")} />
       <TheoryTrainer pieces={[...catalog, ...mine]} />
     </div>
   );

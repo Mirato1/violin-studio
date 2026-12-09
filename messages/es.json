@@ -396,5 +396,53 @@
         "body": "No las juntes hasta que cada una salga sola sin pensar. Después juntalas a la mitad de la velocidad. Si se traba, aislá los dos compases del problema."
       }
     }
+  },
+  "Fingers": {
+    "title": "Del papel al dedo",
+    "description": "Aparece una nota con su armadura: tocá en el diapasón el lugar donde la pondrías. Acá no hay nombres; la idea es pasar del pentagrama al dedo sin traducir en el medio. Si una nota se puede tocar en dos lugares, valen los dos.",
+    "tabs": {
+      "label": "Ejercicios de lectura",
+      "names": "Nombrar notas",
+      "fingers": "Del papel al dedo"
+    },
+    "key": "Armadura",
+    "prompt": "¿Dónde la tocás?",
+    "loading": "Dibujando…",
+    "board": "Diapasón en primera posición, para responder",
+    "where": "cuerda {string}, {finger}",
+    "or": " o ",
+    "placement": {
+      "0": "al aire",
+      "1": "dedo 1 bajo",
+      "2": "dedo 1",
+      "3": "dedo 2 bajo",
+      "4": "dedo 2 alto",
+      "5": "dedo 3",
+      "6": "dedo 3 alto o 4 bajo",
+      "7": "dedo 4"
+    },
+    "right": "Bien: {note}",
+    "wrong": "Era {note}: {where}",
+    "stats": {
+      "accuracy": "Aciertos",
+      "streak": "Racha",
+      "best": "Mejor racha"
+    }
+  },
+  "HandShape": {
+    "title": "La armadura cambia la forma de la mano",
+    "description": "Antes de tocar, mirá la armadura: te dice en qué lugar de cada cuerda van pegados los dedos. Ojo, la forma puede cambiar de una cuerda a otra dentro de la misma tonalidad.",
+    "key": "Tonalidad",
+    "board": "Forma de la mano en {key}",
+    "dot": "Cuerda {string}, dedo {finger}: {note}",
+    "signature": "{count, plural, one {Una alteración} other {# alteraciones}}: {notes}",
+    "noSignature": "Sin alteraciones: todas las notas naturales.",
+    "closeTitle": "Dedos pegados en cada cuerda",
+    "lowFirst": "1 bajo, pegado a la cejilla",
+    "pair": "{a} y {b} pegados",
+    "noPair": "ninguno",
+    "playScale": "Escuchar la escala",
+    "stop": "Parar",
+    "how": "La barra marca los dedos que van pegados, a un semitono. Los puntos resaltados son la escala de una octava; el 4º dedo da la misma nota que la cuerda al aire siguiente, así que sirve para comprobar la afinación."
   }
 }

@@ -11,6 +11,7 @@ import { KEYS, scalePitchClasses, spell } from "@/lib/violin/spelling";
 import { singleNoteXml } from "@/lib/score/singleNote";
 import { playNote } from "@/lib/audio/preview";
 import { ScoreViewer } from "@/components/score/ScoreViewer";
+import { HandShape } from "@/components/reference/HandShape";
 import { VerticalFingerboard, type FingerboardSelection } from "@/components/reference/VerticalFingerboard";
 import { cn } from "@/lib/utils";
 
@@ -223,6 +224,8 @@ export default function ReferencePage() {
           </section>
         </div>
       </div>
+
+      <HandShape />
     </div>
   );
 }

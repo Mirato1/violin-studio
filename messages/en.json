@@ -396,5 +396,53 @@
         "body": "Don't join them until each one comes out alone without thinking. Then put them together at half speed. If it stalls, isolate the two bars that cause trouble."
       }
     }
+  },
+  "Fingers": {
+    "title": "From page to finger",
+    "description": "A note appears under its key signature: tap the place on the fingerboard where you would play it. No names here; the point is to go from the staff to the finger with no translation in between. When a note can be played in two places, both count.",
+    "tabs": {
+      "label": "Reading drills",
+      "names": "Name the notes",
+      "fingers": "From page to finger"
+    },
+    "key": "Key signature",
+    "prompt": "Where do you play it?",
+    "loading": "Engraving…",
+    "board": "Fingerboard in first position, for answering",
+    "where": "{string} string, {finger}",
+    "or": " or ",
+    "placement": {
+      "0": "open",
+      "1": "low 1st finger",
+      "2": "1st finger",
+      "3": "low 2nd finger",
+      "4": "high 2nd finger",
+      "5": "3rd finger",
+      "6": "high 3rd or low 4th finger",
+      "7": "4th finger"
+    },
+    "right": "Right: {note}",
+    "wrong": "It was {note}: {where}",
+    "stats": {
+      "accuracy": "Correct",
+      "streak": "Streak",
+      "best": "Best streak"
+    }
+  },
+  "HandShape": {
+    "title": "The key signature shapes the hand",
+    "description": "Before playing, look at the key signature: it tells you where on each string two fingers sit together. Careful, the shape can change from one string to the next within the same key.",
+    "key": "Key",
+    "board": "Hand shape in {key}",
+    "dot": "{string} string, finger {finger}: {note}",
+    "signature": "{count, plural, one {One accidental} other {# accidentals}}: {notes}",
+    "noSignature": "No accidentals: every note is natural.",
+    "closeTitle": "Fingers that touch on each string",
+    "lowFirst": "low 1, next to the nut",
+    "pair": "{a} and {b} together",
+    "noPair": "none",
+    "playScale": "Play the scale",
+    "stop": "Stop",
+    "how": "The bar marks fingers that sit together, a half step apart. The highlighted dots are the one-octave scale; the 4th finger gives the same note as the next open string, so use it to check your tuning."
   }
 }
