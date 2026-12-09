@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
-import { LoaderCircle, Minus, PanelLeft, Plus, Trash2 } from "lucide-react";
+import { LoaderCircle, Minus, PanelLeft, PanelRight, Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { Difficulty } from "@/components/library/Difficulty";
 import { LibraryList } from "@/components/library/LibraryList";
 import { ImportScoreButton } from "@/components/library/ImportScoreButton";
 import { useAnnotations } from "@/hooks/useAnnotations";
@@ -127,6 +128,8 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
   const [showFingering, setShowFingering] = useState(true);
   const [scale, setScale] = useState(DEFAULT_SCALE);
   const [libraryOpen, setLibraryOpen] = useState(true);
+  /** The margin panel as the user left it; null lets it follow the notes and the tool. */
+  const [marginPref, setMarginPref] = useState<boolean | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleteState, setDeleteState] = useState<"idle" | "busy" | "error">("idle");
   const [tool, setTool] = useState<Tool>("select");
@@ -341,6 +344,8 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
   function chooseTool(next: Tool) {
     setTool(next);
     setPopover(null);
+    // The Text tool writes in the margin: bring it back even if it had been closed by hand.
+    if (next === "text") setMarginPref(null);
   }
 
   function chooseMode(next: "annotate" | "practice") {
@@ -351,11 +356,9 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
   }
 
   const meta = current?.meta;
-  const metaLine = [
-    meta?.keyFifths != null ? keyName(meta.keyFifths, meta.mode, locale) : null,
-    meta?.time,
-    score.level ? tl(`level.${score.level}`) : null,
-  ].filter(Boolean);
+  const metaLine = [meta?.keyFifths != null ? keyName(meta.keyFifths, meta.mode, locale) : null, meta?.time].filter(Boolean);
+  // Margin notes: shown when there is something to read or the Text tool is in hand, unless toggled by hand.
+  const marginOpen = marginPref ?? (doc.margin.length > 0 || (mode === "annotate" && tool === "text"));
 
   async function deleteScore() {
     setDeleteState("busy");
@@ -364,7 +367,7 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
       setDeleteState("error");
       return;
     }
-    router.push("/");
+    router.push("/library");
     router.refresh();
   }
 
@@ -404,32 +407,39 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <section className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 border-b px-4 pt-8 pb-5 sm:px-8">
-          <div className="flex min-w-0 flex-col gap-2.5">
-            {score.composer && <span className="text-sm text-muted-foreground">{score.composer}</span>}
-            <h1 className="font-serif text-4xl leading-[0.95] tracking-tight [overflow-wrap:anywhere] sm:text-6xl">
-              {score.title}
-            </h1>
+        {/* One compact bar: what is open on the left, its facts and the tools on the right. */}
+        <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1 border-b py-1.5 pr-4 pl-2 sm:pr-6 sm:pl-3">
+          <div className="flex min-w-0 flex-[1_1_16rem] items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setLibraryOpen((v) => !v)}
+              aria-pressed={libraryOpen}
+              aria-label={t("toggleLibrary")}
+              title={t("toggleLibrary")}
+              className="hidden size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground lg:flex"
+            >
+              <PanelLeft className="size-[18px]" strokeWidth={1.6} aria-hidden="true" />
+            </button>
+            <div className="flex min-w-0 flex-col pl-2 lg:pl-0">
+              {score.composer && (
+                <span className="truncate text-xs leading-4 text-muted-foreground">{score.composer}</span>
+              )}
+              <h1 title={score.title} className="truncate font-serif text-[26px] leading-7 tracking-tight">
+                {score.title}
+              </h1>
+            </div>
           </div>
-          {metaLine.length > 0 && (
-            <p className="font-mono text-xs tracking-[0.06em] text-muted-foreground uppercase">
-              {metaLine.join(" · ")}
+
+          {(metaLine.length > 0 || score.level) && (
+            <p className="flex items-center gap-2.5 pl-2 font-mono text-xs tracking-[0.06em] whitespace-nowrap text-muted-foreground uppercase lg:pl-0">
+              {metaLine.length > 0 && <span>{metaLine.join(" · ")}</span>}
+              {score.level && <Difficulty level={score.level} label={tl(`level.${score.level}`)} className="[&_svg]:size-3.5" />}
             </p>
           )}
-        </section>
 
-        <div role="toolbar" className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 pt-4 sm:px-8">
-          <button
-            type="button"
-            onClick={() => setLibraryOpen((v) => !v)}
-            aria-pressed={libraryOpen}
-            aria-label={t("toggleLibrary")}
-            title={t("toggleLibrary")}
-            className="hidden size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground lg:flex"
-          >
-            <PanelLeft className="size-[18px]" strokeWidth={1.6} aria-hidden="true" />
-          </button>
+          <span aria-hidden="true" className="hidden h-7 w-px bg-border xl:block" />
 
+          <div role="toolbar" className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-2 lg:pl-0">
           {!piano && (
             <button
               type="button"
@@ -486,8 +496,31 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
 
           {piano && <MidiThrough midi={midi} />}
 
+          <button
+            type="button"
+            onClick={() => setMarginPref(!marginOpen)}
+            aria-expanded={marginOpen}
+            aria-controls="margin-notes"
+            title={ta("marginToggle")}
+            className={cn(
+              "flex min-h-11 items-center gap-2 text-sm transition-colors hover:text-annotation",
+              marginOpen && "text-annotation"
+            )}
+          >
+            <PanelRight className="size-[18px]" strokeWidth={1.6} aria-hidden="true" />
+            {ta("margin")}
+            <span
+              className={cn(
+                "flex h-5 min-w-5 items-center justify-center rounded-full px-1 font-mono text-[11px]",
+                doc.margin.length > 0 ? "bg-annotation text-sheet" : "bg-accent text-muted-foreground"
+              )}
+            >
+              {doc.margin.length}
+            </span>
+          </button>
+
           {score.origin === "upload" && (
-            <div className="ml-auto flex items-center gap-2 text-sm">
+            <div className="flex items-center gap-2 text-sm">
               {confirmingDelete ? (
                 <>
                   <span>{t("confirmDelete")}</span>
@@ -515,10 +548,11 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
                 <button
                   type="button"
                   onClick={() => setConfirmingDelete(true)}
-                  className="flex min-h-11 items-center gap-1.5 px-2 text-muted-foreground hover:text-destructive"
+                  aria-label={t("delete")}
+                  title={t("delete")}
+                  className="flex size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-destructive"
                 >
-                  <Trash2 className="size-4" strokeWidth={1.6} aria-hidden="true" />
-                  {t("delete")}
+                  <Trash2 className="size-[18px]" strokeWidth={1.6} aria-hidden="true" />
                 </button>
               )}
               {deleteState === "error" && (
@@ -528,11 +562,18 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
               )}
             </div>
           )}
+          </div>
         </div>
 
-        <div className="flex flex-1 flex-wrap items-start gap-x-8 gap-y-6 px-4 pt-4 pb-10 sm:px-8">
-          <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-3">
-            <div className="border bg-sheet px-2 py-3 shadow-[0_1px_0_var(--border),0_22px_44px_-30px_oklch(21%_0.012_70/0.28)] sm:px-5 dark:shadow-none">
+        {/* The engraving is laid out again whenever this column changes width (ScoreViewer watches it). */}
+        <div
+          className={cn(
+            "grid flex-1 grid-cols-[minmax(0,1fr)] content-start items-start gap-x-6 gap-y-5 px-3 pt-3 pb-8 sm:px-6",
+            marginOpen && "xl:grid-cols-[minmax(0,1fr)_280px]"
+          )}
+        >
+          <div className="flex min-w-0 flex-col gap-2">
+            <div className="border bg-sheet px-2 py-1 shadow-[0_1px_0_var(--border),0_22px_44px_-30px_oklch(21%_0.012_70/0.28)] sm:px-5 dark:shadow-none">
               {failed ? (
                 <p role="alert" className="py-16 text-center text-sm text-muted-foreground">
                   {t("error")}
@@ -686,6 +727,7 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
                                   { id: newId(), noteId: popover.noteId, measure, text, createdAt: new Date().toISOString() },
                                 ],
                               }));
+                              setMarginPref(null);
                               setPopover(null);
                             }}
                             onClose={() => setPopover(null)}
@@ -710,12 +752,18 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
             </div>
           </div>
 
-          <div className="w-full flex-[1_1_240px] xl:max-w-[300px]">
-            <MarginNotes
-              notes={doc.margin}
-              onRemove={(id) => update((d) => ({ ...d, margin: d.margin.filter((n) => n.id !== id) }))}
-            />
-          </div>
+          {marginOpen && (
+            <div
+              id="margin-notes"
+              className="min-w-0 xl:sticky xl:top-3 xl:max-h-[calc(100dvh-7.5rem)] xl:overflow-y-auto"
+            >
+              <MarginNotes
+                notes={doc.margin}
+                onRemove={(id) => update((d) => ({ ...d, margin: d.margin.filter((n) => n.id !== id) }))}
+                onClose={() => setMarginPref(false)}
+              />
+            </div>
+          )}
         </div>
 
         <div

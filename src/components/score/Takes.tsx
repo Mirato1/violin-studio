@@ -120,7 +120,7 @@ export function Takes({ scoreId, bpm }: { scoreId: string; bpm: number }) {
   const failed = pending.filter((p) => p.failed);
 
   return (
-    <div className="flex items-center gap-1.5 border-l pl-4">
+    <div className="flex items-center gap-1.5">
       <button
         type="button"
         aria-pressed={recorder.recording}
