@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CATALOG, CATALOG_PREFIX } from "@/data/catalog";
+import { PageHeader, PageShell } from "@/components/layout/Page";
 import { TheoryTabs } from "@/components/theory/TheoryTabs";
 import { TheoryTrainer, type TheoryPiece } from "@/components/theory/TheoryTrainer";
 import { keyName } from "@/lib/score/keys";
@@ -41,13 +42,11 @@ export default async function TheoryPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 sm:px-8">
-      <div>
-        <h1 className="font-serif text-5xl tracking-tight">{t("title")}</h1>
-        <p className="mt-2 max-w-2xl text-muted-foreground">{t("description")}</p>
-      </div>
-      <TheoryTabs label={tabs("label")} names={tabs("names")} fingers={tabs("fingers")} rhythm={tabs("rhythm")} />
+    <PageShell section="theory">
+      <PageHeader title={t("title")} description={t("description")}>
+        <TheoryTabs label={tabs("label")} names={tabs("names")} fingers={tabs("fingers")} rhythm={tabs("rhythm")} />
+      </PageHeader>
       <TheoryTrainer pieces={[...catalog, ...mine]} />
-    </div>
+    </PageShell>
   );
 }

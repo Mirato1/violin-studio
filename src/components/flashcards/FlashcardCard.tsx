@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Check, Mic } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ViolinNote } from "@/types/violin";
@@ -25,6 +25,14 @@ const GRADES: { grade: QualityGrade; key: string; id: "again" | "hard" | "good" 
 
 const AUTO_ADVANCE_MS = 1800;
 
+/** The desktop layout gives the note half a wide card, so it is engraved larger there. */
+const DESKTOP = "(min-width: 1280px)";
+function subscribeDesktop(onChange: () => void) {
+  const query = window.matchMedia(DESKTOP);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
 export default function FlashcardCard({
   note,
   mode,
@@ -40,6 +48,11 @@ export default function FlashcardCard({
   const { notation } = useNotation();
   const [revealed, setRevealed] = useState(false);
   const xml = useMemo(() => singleNoteXml(note), [note]);
+  const desktop = useSyncExternalStore(
+    subscribeDesktop,
+    () => window.matchMedia(DESKTOP).matches,
+    () => false
+  );
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const played = mode === "play" && listen.kind === "correct" ? listen : null;
@@ -83,92 +96,96 @@ export default function FlashcardCard({
   ].join(" · ");
 
   return (
-    <section
-      aria-label={t("card")}
-      className="flex w-full flex-col items-center gap-6 border bg-sheet px-4 py-8 shadow-[0_1px_0_var(--border),0_22px_44px_-30px_oklch(21%_0.012_70/0.28)] sm:px-10 dark:shadow-none"
-    >
-      <p className="text-sm text-muted-foreground">{t("prompt")}</p>
-
-      <div className="w-full max-w-[420px] [&_.score-pages_svg]:mx-auto">
-        <ScoreViewer xml={xml} scale={150} fit loadingLabel={t("loading")} errorLabel={t("loading")} className="min-h-40" />
+    <section aria-label={t("card")} className="grid border-t md:grid-cols-2 xl:min-h-[560px]">
+      <div className="flex flex-col items-center justify-center gap-2 py-6 md:pr-6">
+        <p className="font-serif text-2xl leading-tight">{t("prompt")}</p>
+        <div className="w-full max-w-[640px] [&_.score-pages_svg]:mx-auto">
+          <ScoreViewer xml={xml} scale={desktop ? 240 : 150} fit loadingLabel={t("loading")} errorLabel={t("loading")} className="min-h-40 xl:min-h-64" />
+        </div>
       </div>
 
-      {showAnswer ? (
-        <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-4">
-          <div className="flex flex-col items-center gap-1.5 sm:items-start">
-            {played && (
-              <p className="flex items-center gap-1.5 text-sm text-annotation">
-                <Check className="size-4" aria-hidden="true" />
-                {t("heardCorrect", { cents: `${played.cents > 0 ? "+" : played.cents < 0 ? "−" : "±"}${Math.abs(played.cents)}` })}
-              </p>
+      <div className="flex flex-col items-center justify-center gap-6 border-t py-6 md:border-t-0 md:border-l md:pl-6">
+        {showAnswer ? (
+          <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-4 motion-safe:animate-in motion-safe:duration-200 motion-safe:fade-in">
+            <div className="flex flex-col items-center gap-2 sm:items-start">
+              <p className="text-[11px] tracking-wide text-muted-foreground uppercase">{t("answer")}</p>
+              {played && (
+                <p className="flex items-center gap-1.5 text-sm text-annotation">
+                  <Check className="size-4" aria-hidden="true" />
+                  {t("heardCorrect", { cents: `${played.cents > 0 ? "+" : played.cents < 0 ? "−" : "±"}${Math.abs(played.cents)}` })}
+                </p>
+              )}
+              <span className="font-serif text-7xl leading-none text-section xl:text-8xl">{name}</span>
+              <span className="text-sm text-muted-foreground">{where}</span>
+            </div>
+            <Fingerboard
+              string={note.string}
+              midi={note.midiNumber}
+              finger={Number(note.finger)}
+              label={`${name}: ${where}`}
+              stringLabel={(s) => stringToNotation(s, notation)}
+            />
+          </div>
+        ) : mode === "play" ? (
+          <div role="status" className="flex min-h-24 flex-col items-center justify-center gap-2 text-sm">
+            <span className="flex size-12 items-center justify-center rounded-full bg-annotation-soft text-annotation motion-safe:animate-pulse">
+              <Mic className="size-5" aria-hidden="true" />
+            </span>
+            <span className="text-base">{t("playIt")}</span>
+            {listen.kind === "wrong" && (
+              <span className="text-warn">{t("heardWrong", { note: toNotationFull(midiName(listen.heard), notation) })}</span>
             )}
-            <span className="font-serif text-6xl leading-none">{name}</span>
-            <span className="text-sm text-muted-foreground">{where}</span>
+            {listen.kind === "listening" && listen.heard != null && (
+              <span className="font-mono text-xs text-muted-foreground">{toNotationFull(midiName(listen.heard), notation)}</span>
+            )}
+            <button
+              type="button"
+              onClick={() => setRevealed(true)}
+              className="mt-1 min-h-11 px-3 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              {t("giveUp")}
+            </button>
           </div>
-          <Fingerboard
-            string={note.string}
-            midi={note.midiNumber}
-            finger={Number(note.finger)}
-            label={`${name}: ${where}`}
-            stringLabel={(s) => stringToNotation(s, notation)}
-          />
-        </div>
-      ) : mode === "play" ? (
-        <div role="status" className="flex min-h-24 flex-col items-center justify-center gap-2 text-sm">
-          <span className="flex items-center gap-2 text-muted-foreground">
-            <Mic className="size-4 text-annotation" aria-hidden="true" />
-            {t("playIt")}
-          </span>
-          {listen.kind === "wrong" && (
-            <span className="text-warn">{t("heardWrong", { note: toNotationFull(midiName(listen.heard), notation) })}</span>
-          )}
-          {listen.kind === "listening" && listen.heard != null && (
-            <span className="font-mono text-xs text-muted-foreground">{toNotationFull(midiName(listen.heard), notation)}</span>
-          )}
-          <button
-            type="button"
-            onClick={() => setRevealed(true)}
-            className="mt-1 min-h-11 px-3 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-          >
-            {t("giveUp")}
-          </button>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setRevealed(true)}
-          className="flex min-h-11 items-center gap-2 rounded-full border px-5 text-sm transition-colors hover:bg-accent"
-        >
-          {t("reveal")}
-          <kbd className="font-mono text-[10px] text-muted-foreground">{t("space")}</kbd>
-        </button>
-      )}
+        ) : (
+          <div className="flex flex-col items-center gap-4">
+            <p className="max-w-xs text-center text-sm text-muted-foreground">{t("hidden")}</p>
+            <button
+              type="button"
+              onClick={() => setRevealed(true)}
+              className="flex min-h-12 items-center gap-3 rounded-full bg-primary px-6 text-sm text-primary-foreground transition-opacity hover:opacity-90"
+            >
+              {t("reveal")}
+              <kbd className="font-mono text-[10px] opacity-60">{t("space")}</kbd>
+            </button>
+          </div>
+        )}
 
-      {showAnswer && (
-        <div className="flex flex-col items-center gap-2">
-          <p className="text-xs text-muted-foreground">{played ? t("autoGrade") : t("howWell")}</p>
-          <div role="group" aria-label={t("howWell")} className="flex flex-wrap justify-center gap-1.5">
-            {GRADES.map((g) => (
-              <button
-                key={g.id}
-                type="button"
-                onClick={() => grade(g.grade)}
-                className={cn(
-                  "flex min-h-11 min-w-24 items-center justify-center gap-2 rounded-full border px-4 text-sm transition-colors",
-                  suggested === g.grade
-                    ? "border-annotation bg-annotation text-sheet"
-                    : g.id === "again"
-                      ? "hover:border-warn hover:text-warn"
-                      : "hover:bg-accent"
-                )}
-              >
-                {t(`grade.${g.id}`)}
-                <kbd className="font-mono text-[10px] opacity-60">{g.key}</kbd>
-              </button>
-            ))}
+        {showAnswer && (
+          <div className="flex w-full max-w-lg flex-col items-center gap-2">
+            <p className="text-xs text-muted-foreground">{played ? t("autoGrade") : t("howWell")}</p>
+            <div role="group" aria-label={t("howWell")} className="grid w-full grid-cols-2 gap-1.5 xl:grid-cols-4">
+              {GRADES.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => grade(g.grade)}
+                  className={cn(
+                    "flex min-h-12 items-center justify-center gap-2 rounded-md border bg-background px-3 text-sm transition-colors",
+                    suggested === g.grade
+                      ? "border-annotation bg-annotation text-sheet"
+                      : g.id === "again"
+                        ? "hover:border-warn hover:text-warn"
+                        : "hover:border-annotation hover:text-annotation"
+                  )}
+                >
+                  {t(`grade.${g.id}`)}
+                  <kbd className="font-mono text-[10px] opacity-60">{g.key}</kbd>
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 }

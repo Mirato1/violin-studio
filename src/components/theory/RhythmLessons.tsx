@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Play, Square } from "lucide-react";
+import { Link2, MessageCircle, Music2, Play, Square, Timer, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { COUNTING, DOT, FIGURES, METERS, TIE } from "@/lib/rhythm/examples";
 import { parseRhythm, rhythmNoteId, rhythmToMusicXml, sayCount, type RhythmExample } from "@/lib/rhythm/notation";
@@ -13,6 +13,7 @@ import {
   subscribeRhythm,
   type RhythmPlayback,
 } from "@/lib/rhythm/player";
+import { Panel } from "@/components/layout/Page";
 import { ScoreViewer } from "@/components/score/ScoreViewer";
 import { cn } from "@/lib/utils";
 
@@ -105,23 +106,37 @@ function Listen({
   );
 }
 
+/** A panel title with the icon tile of its lesson; `id` names the panel for assistive tech. */
+function Heading({ id, icon: Icon, children }: { id: string; icon: LucideIcon; children: string }) {
+  return (
+    <span className="flex items-center gap-3">
+      <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-md bg-section-soft text-section">
+        <Icon className="size-[18px]" />
+      </span>
+      <span id={id}>{children}</span>
+    </span>
+  );
+}
+
 function Example({
   example,
   playback,
   title,
   text,
+  className,
 }: {
   example: RhythmExample;
   playback: RhythmPlayback;
   title: string;
   text: string;
+  className?: string;
 }) {
   return (
-    <article className="flex min-w-0 flex-col gap-2 rounded-lg border bg-sheet p-4">
-      <h3 className="font-serif text-2xl">{title}</h3>
+    <article className={cn("flex min-w-0 flex-col gap-2", className)}>
+      <h3 className="font-serif text-xl leading-tight">{title}</h3>
       <Staff example={example} playback={playback} />
       <p className="max-w-xl text-sm leading-relaxed">{text}</p>
-      <div className="mt-1">
+      <div className="mt-auto pt-1">
         <Listen example={example} playback={playback} countIn />
       </div>
     </article>
@@ -139,112 +154,129 @@ export function RhythmLessons() {
   useEffect(() => () => stopRhythm(), []);
 
   return (
-    <div className="flex flex-col gap-10">
-      <section aria-labelledby="rhythm-figures" className="flex flex-col gap-4 border-t pt-6">
-        <div className="max-w-2xl">
-          <h2 id="rhythm-figures" className="font-serif text-3xl">{t("figures.title")}</h2>
-          <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{t("figures.description")}</p>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[940px] border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b text-xs text-muted-foreground">
-                {(["figure", "name", "beats", "perBar", "bar"] as const).map((column) => (
-                  <th key={column} scope="col" className="px-3 py-2 font-normal first:pl-0">
-                    {t(`figures.columns.${column}`)}
-                  </th>
-                ))}
-                <td />
-              </tr>
-            </thead>
-            <tbody>
-              {FIGURES.map((figure) => {
-                const name = t(`figures.names.${figure.id}`);
-                return (
-                  <tr key={figure.id} className="border-b last:border-b-0">
-                    <td className="py-0 pr-3">
-                      <Staff example={figure.glyph} label={t("figures.glyph", { name })} className="h-28 w-48 overflow-hidden" />
-                    </td>
-                    <th scope="row" className="px-3 font-serif text-xl font-normal">{name}</th>
-                    <td className="px-3 font-mono">{figure.beats}</td>
-                    <td className="px-3 font-mono">{figure.perBar}</td>
-                    <td className="px-3 py-0">
-                      <Staff
-                        example={figure.bar}
-                        playback={playback}
-                        label={t("figures.barOf", { count: figure.perBar, name })}
-                        className="h-28 w-[352px] overflow-hidden"
-                      />
-                    </td>
-                    <td className="pl-3">
-                      <Listen example={figure.bar} playback={playback} label={t("figures.listenTo", { name })} />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
+    <div className="flex flex-col gap-4">
+      {/* Wide desktop: the table of figures with the time signatures beside it. */}
+      <div className="grid gap-4 min-[106rem]:grid-cols-[minmax(0,1fr)_minmax(0,38%)]">
+        <Panel
+          aria-labelledby="rhythm-figures"
+          title={<Heading id="rhythm-figures" icon={Music2}>{t("figures.title")}</Heading>}
+          aside={<p className="hidden max-w-xl text-sm leading-snug text-muted-foreground lg:block">{t("figures.description")}</p>}
+        >
+          <p className="text-sm leading-relaxed text-muted-foreground lg:hidden">{t("figures.description")}</p>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[940px] border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b text-xs text-muted-foreground">
+                  {(["figure", "name", "beats", "perBar", "bar"] as const).map((column) => (
+                    <th key={column} scope="col" className="px-2 py-2 font-normal first:pl-0">
+                      {t(`figures.columns.${column}`)}
+                    </th>
+                  ))}
+                  <td />
+                </tr>
+              </thead>
+              <tbody>
+                {FIGURES.map((figure) => {
+                  const name = t(`figures.names.${figure.id}`);
+                  return (
+                    <tr key={figure.id} className="border-b last:border-b-0">
+                      <td className="py-0 pr-2">
+                        <Staff example={figure.glyph} label={t("figures.glyph", { name })} className="h-28 w-48 overflow-hidden" />
+                      </td>
+                      <th scope="row" className="px-2 font-serif text-xl font-normal">{name}</th>
+                      <td className="px-2 font-serif text-2xl text-section">{figure.beats}</td>
+                      <td className="px-2 font-mono">{figure.perBar}</td>
+                      <td className="px-2 py-0">
+                        <Staff
+                          example={figure.bar}
+                          playback={playback}
+                          label={t("figures.barOf", { count: figure.perBar, name })}
+                          className="h-28 w-[352px] overflow-hidden"
+                        />
+                      </td>
+                      <td className="pl-2">
+                        <Listen example={figure.bar} playback={playback} label={t("figures.listenTo", { name })} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
 
-      <section aria-labelledby="rhythm-meters" className="flex flex-col gap-4 border-t pt-6">
-        <div className="max-w-2xl">
-          <h2 id="rhythm-meters" className="font-serif text-3xl">{t("meters.title")}</h2>
-          <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{t("meters.description")}</p>
-        </div>
-        <div role="radiogroup" aria-label={t("meters.label")} className="flex self-start rounded-full border p-0.5">
-          {METERS.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              role="radio"
-              aria-checked={m.id === meter.id}
-              onClick={() => {
-                stopRhythm();
-                setMeterId(m.id);
-              }}
-              className={cn(
-                "h-10 min-w-12 rounded-full px-3.5 text-[13px] transition-colors",
-                m.id === meter.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
-        <Staff key={meter.id} example={meter} playback={playback} />
-        <p className="max-w-2xl text-sm leading-relaxed">{t(`meters.explain.${meter.id}`)}</p>
-        <Listen example={meter} playback={playback} />
-      </section>
+        <Panel
+          aria-labelledby="rhythm-meters"
+          title={<Heading id="rhythm-meters" icon={Timer}>{t("meters.title")}</Heading>}
+          aside={
+            <div role="radiogroup" aria-label={t("meters.label")} className="flex rounded-full border p-0.5">
+              {METERS.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={m.id === meter.id}
+                  onClick={() => {
+                    stopRhythm();
+                    setMeterId(m.id);
+                  }}
+                  className={cn(
+                    "h-10 min-w-11 rounded-full px-3 text-[13px] transition-colors",
+                    m.id === meter.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          }
+          className="[&>div:first-child]:flex-wrap"
+        >
+          <p className="text-sm leading-relaxed text-muted-foreground">{t("meters.description")}</p>
+          <div className="flex flex-1 items-center">
+            <Staff key={meter.id} example={meter} playback={playback} />
+          </div>
+          <p className="max-w-2xl text-sm leading-relaxed">{t(`meters.explain.${meter.id}`)}</p>
+          <Listen example={meter} playback={playback} />
+        </Panel>
+      </div>
 
-      <section aria-labelledby="rhythm-dot-tie" className="flex flex-col gap-4 border-t pt-6">
-        <div className="max-w-2xl">
-          <h2 id="rhythm-dot-tie" className="font-serif text-3xl">{t("dotTie.title")}</h2>
-          <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{t("dotTie.description")}</p>
-        </div>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Example example={DOT} playback={playback} title={t("dotTie.dot.title")} text={t("dotTie.dot.text")} />
-          <Example example={TIE} playback={playback} title={t("dotTie.tie.title")} text={t("dotTie.tie.text")} />
-        </div>
-      </section>
-
-      <section aria-labelledby="rhythm-counting" className="flex flex-col gap-4 border-t pt-6">
-        <div className="max-w-2xl">
-          <h2 id="rhythm-counting" className="font-serif text-3xl">{t("counting.title")}</h2>
-          <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{t("counting.description")}</p>
-        </div>
-        <div className="grid gap-4 lg:grid-cols-2">
-          {COUNTING.map((example) => (
+      {/* Desktop: dot and tie in a narrow column, the four counting patterns two by two beside them. */}
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <Panel
+          aria-labelledby="rhythm-dot-tie"
+          title={<Heading id="rhythm-dot-tie" icon={Link2}>{t("dotTie.title")}</Heading>}
+          aside={<p className="hidden text-sm text-muted-foreground sm:block">{t("dotTie.description")}</p>}
+        >
+          <p className="text-sm text-muted-foreground sm:hidden">{t("dotTie.description")}</p>
+          <div className="grid flex-1 gap-x-6 gap-y-5 md:grid-cols-2 xl:grid-cols-1">
+            <Example example={DOT} playback={playback} title={t("dotTie.dot.title")} text={t("dotTie.dot.text")} />
             <Example
-              key={example.id}
-              example={example}
+              example={TIE}
               playback={playback}
-              title={t(`counting.cards.${example.id}.title`)}
-              text={t(`counting.cards.${example.id}.tip`)}
+              title={t("dotTie.tie.title")}
+              text={t("dotTie.tie.text")}
+              className="border-t pt-5 md:border-t-0 md:border-l md:pt-0 md:pl-6 xl:border-t xl:border-l-0 xl:pt-5 xl:pl-0"
             />
-          ))}
-        </div>
-      </section>
+          </div>
+        </Panel>
+
+        <Panel aria-labelledby="rhythm-counting" title={<Heading id="rhythm-counting" icon={MessageCircle}>{t("counting.title")}</Heading>}>
+          <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">{t("counting.description")}</p>
+          <div className="grid flex-1 gap-x-8 gap-y-6 md:grid-cols-2">
+            {COUNTING.map((example, i) => (
+              <Example
+                key={example.id}
+                example={example}
+                playback={playback}
+                title={t(`counting.cards.${example.id}.title`)}
+                text={t(`counting.cards.${example.id}.tip`)}
+                className={cn("border-t pt-5", i < 2 && "md:border-t-0 md:pt-0", i === 0 && "border-t-0 pt-0")}
+              />
+            ))}
+          </div>
+        </Panel>
+      </div>
     </div>
   );
 }

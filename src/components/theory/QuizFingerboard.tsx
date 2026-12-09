@@ -9,12 +9,12 @@ import { cn } from "@/lib/utils";
 const SEMITONES = 13;
 const STRINGS_TOP_DOWN: ViolinString[] = ["E", "A", "D", "G"];
 
-const W = 640;
-const H = 132;
+const W = 400;
+const H = 164;
 const NUT = 56;
 const END = W - 12;
-const TOP = 22;
-const GAP = 28;
+const TOP = 26;
+const GAP = 36;
 const LENGTH = (END - NUT) / (1 - 2 ** (-SEMITONES / 12));
 /** Distance from the nut follows the real string-length ratio, so stops get closer higher up. */
 const xAt = (n: number) => NUT + LENGTH * (1 - 2 ** (-n / 12));

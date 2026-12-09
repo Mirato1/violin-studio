@@ -65,7 +65,7 @@ export function PiecePicker({
       <DialogTrigger asChild>
         <button
           type="button"
-          className="group flex w-full items-start gap-3 rounded-md border bg-sheet p-3 text-left transition-colors hover:border-annotation"
+          className="group flex w-full items-start gap-3 rounded-md border bg-background p-3 text-left transition-colors hover:border-annotation"
         >
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="text-[11px] tracking-wide text-muted-foreground uppercase">
@@ -79,7 +79,7 @@ export function PiecePicker({
         </button>
       </DialogTrigger>
 
-      <DialogContent className="flex max-h-[85vh] flex-col gap-4 bg-sheet sm:max-w-2xl">
+      <DialogContent className="flex max-h-[85vh] flex-col gap-4 bg-sheet sm:max-w-2xl xl:max-w-5xl">
         <div>
           <DialogTitle className="font-serif text-3xl font-normal">{t("choosePiece")}</DialogTitle>
           <DialogDescription className="mt-1 text-sm text-muted-foreground">{t("choosePieceHint")}</DialogDescription>
@@ -122,7 +122,7 @@ export function PiecePicker({
             groups.map(({ g, items }) => (
               <section key={g} className="mb-4">
                 <h3 className="mb-1 text-xs text-muted-foreground">{t(`groups.${g}`)}</h3>
-                <ul className="grid gap-x-6 sm:grid-cols-2">
+                <ul className="grid gap-x-6 sm:grid-cols-2 xl:grid-cols-3">
                   {items.map((p) => {
                     const active = p.id === value;
                     return (

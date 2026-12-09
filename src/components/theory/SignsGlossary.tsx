@@ -9,8 +9,8 @@ import { getServerSignPlayback, getSignPlayback, playSign, stopSign, subscribeSi
 import { ScoreViewer } from "@/components/score/ScoreViewer";
 import { cn } from "@/lib/utils";
 
-/** Same size as the rhythm examples: ScoreViewer engraves at 65% of this in a card-width container. */
-const STAFF_SCALE = 75;
+/** ScoreViewer engraves at 65% of this in a card-width container: two bars fit on one line of a card in four columns. */
+const STAFF_SCALE = 66;
 
 function Sign({ sign, playback }: { sign: SignExample; playback: SignPlayback }) {
   const t = useTranslations("Signs");
@@ -27,8 +27,25 @@ function Sign({ sign, playback }: { sign: SignExample; playback: SignPlayback })
   }, [engraving, activeId]);
 
   return (
-    <article className="flex min-w-0 flex-col gap-2 rounded-lg border bg-sheet p-4">
-      <h3 className="font-serif text-2xl">{title}</h3>
+    <article className="flex min-w-0 flex-col gap-1.5 rounded-lg border bg-sheet p-4">
+      <div className="flex min-h-10 items-center gap-3">
+        <h3 className="min-w-0 flex-1 font-serif text-xl leading-tight">{title}</h3>
+        {!sign.silent && (
+          <button
+            type="button"
+            aria-pressed={on}
+            aria-label={on ? undefined : t("listenTo", { title })}
+            onClick={() => (on ? stopSign() : void playSign(sign))}
+            className={cn(
+              "flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] whitespace-nowrap transition-colors",
+              on ? "border-annotation text-annotation" : "hover:bg-accent"
+            )}
+          >
+            {on ? <Square className="size-3.5" aria-hidden="true" /> : <Play className="size-3.5" aria-hidden="true" />}
+            {on ? t("stop") : t("listen")}
+          </button>
+        )}
+      </div>
       <div role="img" aria-label={t("notation", { title })} className="w-full max-w-xl">
         <ScoreViewer
           xml={signToMusicXml(sign)}
@@ -40,22 +57,7 @@ function Sign({ sign, playback }: { sign: SignExample; playback: SignPlayback })
           className="min-h-28"
         />
       </div>
-      <p className="max-w-xl text-sm leading-relaxed">{t(`cards.${sign.id}.text`)}</p>
-      {!sign.silent && (
-        <button
-          type="button"
-          aria-pressed={on}
-          aria-label={on ? undefined : t("listenTo", { title })}
-          onClick={() => (on ? stopSign() : void playSign(sign))}
-          className={cn(
-            "mt-auto flex min-h-11 items-center gap-2 self-start rounded-full border px-4 text-sm whitespace-nowrap transition-colors",
-            on ? "border-annotation text-annotation" : "hover:bg-accent"
-          )}
-        >
-          {on ? <Square className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
-          {on ? t("stop") : t("listen")}
-        </button>
-      )}
+      <p className="max-w-xl text-[13px] leading-relaxed">{t(`cards.${sign.id}.text`)}</p>
     </article>
   );
 }
@@ -69,14 +71,31 @@ export function SignsGlossary() {
   useEffect(() => () => stopSign(), []);
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-5">
+      <nav aria-label={t("jump")} className="-mt-1 flex flex-wrap gap-2">
+        {SIGN_GROUPS.map((group) => (
+          <a
+            key={group.id}
+            href={`#signs-${group.id}`}
+            className="flex h-10 items-center gap-2 rounded-full border bg-sheet px-3.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
+          >
+            {t(`groups.${group.id}.title`)}
+            <span aria-hidden="true" className="font-mono text-xs text-section">
+              {group.signs.length}
+            </span>
+          </a>
+        ))}
+      </nav>
+
       {SIGN_GROUPS.map((group) => (
-        <section key={group.id} aria-labelledby={`signs-${group.id}`} className="flex flex-col gap-4 border-t pt-6">
-          <div className="max-w-2xl">
-            <h2 id={`signs-${group.id}`} className="font-serif text-3xl">{t(`groups.${group.id}.title`)}</h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{t(`groups.${group.id}.description`)}</p>
+        <section key={group.id} aria-labelledby={`signs-${group.id}`} className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b pb-2">
+            <h2 id={`signs-${group.id}`} className="scroll-mt-24 font-serif text-2xl leading-tight">
+              {t(`groups.${group.id}.title`)}
+            </h2>
+            <p className="min-w-0 flex-1 basis-72 text-sm text-muted-foreground">{t(`groups.${group.id}.description`)}</p>
           </div>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {group.signs.map((sign) => (
               <Sign key={sign.id} sign={sign} playback={playback} />
             ))}

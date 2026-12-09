@@ -1,8 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, LoaderCircle, Minus, Pause, Play, Plus, Volume2, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  ArrowRight,
+  Check,
+  Hand,
+  Keyboard,
+  LoaderCircle,
+  Minus,
+  Music,
+  Pause,
+  Play,
+  Plus,
+  Target,
+  Volume2,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { TimeMapEntry } from "verovio";
 import { findCatalogEntry } from "@/data/catalog";
@@ -28,6 +43,7 @@ import {
   type QuizNote,
   type ScoreFacts,
 } from "@/lib/theory/quiz";
+import { Panel } from "@/components/layout/Page";
 import { ScoreViewer } from "@/components/score/ScoreViewer";
 import { measureLayout, type ScoreLayout } from "@/components/score/layout";
 import type { Locale } from "@/i18n/config";
@@ -42,6 +58,28 @@ const MAX_BPM = 200;
 const BPM_STEP = 5;
 
 const SEQUENCE_LENGTH = 4;
+/** Engraving size of the excerpt on a desktop: large, it is the centre of the page. */
+const SCORE_SCALE = 84;
+/** Engraving size on tablets and phones, where the column is narrower. */
+const COMPACT_SCORE_SCALE = 72;
+const MIN_SCORE_SCALE = 60;
+/** Room kept under the excerpt for the answer pad (or the verdict). */
+const ROOM_BELOW = 190;
+
+/**
+ * A dense excerpt can run to three systems and push the answer pad off-screen.
+ * Returns a smaller engraving size to try when the excerpt doesn't fit above the pad, else null.
+ */
+function smallerScale(container: HTMLElement, scale: number): number | null {
+  if (!window.matchMedia("(min-width: 1280px)").matches && scale > COMPACT_SCORE_SCALE) return COMPACT_SCORE_SCALE;
+  if (scale <= MIN_SCORE_SCALE) return null;
+  const top = container.getBoundingClientRect().top + window.scrollY;
+  const room = window.innerHeight - top - ROOM_BELOW;
+  // No use shrinking when the excerpt starts too far down to fit anyway (phones).
+  if (room < 180 || container.scrollHeight <= room) return null;
+  return Math.max(MIN_SCORE_SCALE, Math.round(scale * 0.82));
+}
+
 const STORAGE_KEY = "violin-studio-theory";
 const ACCIDENTALS: { alter: Alter; symbol: string; id: "flat" | "natural" | "sharp" }[] = [
   { alter: -1, symbol: "♭", id: "flat" },
@@ -106,6 +144,9 @@ export function TheoryTrainer({ pieces }: { pieces: TheoryPiece[] }) {
   const [accidental, setAccidental] = useState<Alter>(0);
   const [layout, setLayout] = useState<ScoreLayout | null>(null);
   const [stats, setStats] = useState({ right: 0, total: 0, streak: 0, best: 0 });
+  /** Engraving size found to fit the screen, remembered per piece (dense pieces stay smaller). */
+  const [fitted, setFitted] = useState<{ id: string; scale: number } | null>(null);
+  const scale = fitted?.id === settings.pieceId ? fitted.scale : SCORE_SCALE;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [timeline, setTimeline] = useState<Timeline | null>(null);
   /** MIDI of the note sounding during playback, for the fingerboard. */
@@ -292,13 +333,15 @@ export function TheoryTrainer({ pieces }: { pieces: TheoryPiece[] }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [done, newQuestion, question, submit, notation, settings.withAccidentals, togglePlayback]);
 
-  const onRendered = useCallback((container: HTMLDivElement, timemap: TimeMapEntry[]) => {
+  const onRendered = (container: HTMLDivElement, timemap: TimeMapEntry[]) => {
+    const smaller = smallerScale(container, scale);
+    if (smaller) return setFitted({ id: settings.pieceId, scale: smaller });
     containerRef.current = container;
     const l = measureLayout(container);
     layoutRef.current = l;
     setLayout(l);
     if (excerptRef.current) setTimeline(buildTimeline(timemap, noteMidis(excerptRef.current)));
-  }, []);
+  };
 
   const facts = current?.facts;
   const keyLetters = facts ? keySignatureLetters(facts.keyFifths) : [];
@@ -357,9 +400,9 @@ export function TheoryTrainer({ pieces }: { pieces: TheoryPiece[] }) {
   ];
 
   return (
-    <div className="flex flex-wrap items-start gap-x-10 gap-y-8">
-      <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-3">
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[280px_minmax(0,1fr)_400px]">
+      <Panel aria-label={t("exercise")} className="gap-4 lg:row-span-2 xl:col-start-2 xl:row-span-1 xl:row-start-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <div role="radiogroup" aria-label={t("modeLabel")} className="flex rounded-full border p-0.5">
             {([1, SEQUENCE_LENGTH] as const).map((len) => (
               <button
@@ -386,244 +429,260 @@ export function TheoryTrainer({ pieces }: { pieces: TheoryPiece[] }) {
             <span aria-hidden="true" className="font-serif text-base leading-none">♯♭</span>
             {t("accidentals")}
           </button>
+
+          <div role="group" aria-label={t("playback")} className="ml-auto flex items-center gap-1">
+            <button
+              type="button"
+              onClick={togglePlayback}
+              disabled={!timeline}
+              aria-pressed={practice.playing}
+              className="flex h-10 items-center gap-2 rounded-full border px-4 text-[13px] transition-colors hover:bg-accent disabled:opacity-50"
+            >
+              {practice.playing ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
+              {practice.playing ? t("stopExcerpt") : t("playExcerpt")}
+            </button>
+            <button
+              type="button"
+              aria-label={t("slower")}
+              onClick={() => practice.setBpm(Math.max(MIN_BPM, practice.bpm - BPM_STEP))}
+              className="flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+            >
+              <Minus className="size-4" aria-hidden="true" />
+            </button>
+            <span className="min-w-14 text-center font-mono text-xs" aria-live="polite">
+              {t("bpm", { bpm: practice.bpm })}
+            </span>
+            <button
+              type="button"
+              aria-label={t("faster")}
+              onClick={() => practice.setBpm(Math.min(MAX_BPM, practice.bpm + BPM_STEP))}
+              className="flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+            >
+              <Plus className="size-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
-        <section
-          aria-label={t("exercise")}
-          className="flex flex-col gap-5 border bg-sheet px-4 py-6 shadow-[0_1px_0_var(--border),0_22px_44px_-30px_oklch(21%_0.012_70/0.28)] sm:px-8 dark:shadow-none"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground" aria-live="polite">
-              {!question
-                ? " "
-                : done
-                  ? t("doneSummary", { right: results.filter(Boolean).length, total: question.notes.length })
-                  : question.notes.length === 1
-                    ? t("prompt.single")
-                    : t("prompt.sequence", { n: cursor + 1, total: question.notes.length })}
-            </p>
-            <div role="group" aria-label={t("playback")} className="flex items-center gap-1">
+        <div className="flex min-h-[3.75rem] flex-wrap items-center gap-x-4 gap-y-2 border-t pt-4">
+          <p className="min-w-0 flex-1 basis-64 font-serif text-2xl leading-tight" aria-live="polite">
+            {!question
+              ? " "
+              : done
+                ? t("doneSummary", { right: results.filter(Boolean).length, total: question.notes.length })
+                : question.notes.length === 1
+                  ? t("prompt.single")
+                  : t("prompt.sequence", { n: cursor + 1, total: question.notes.length })}
+          </p>
+          {question && done && (
+            <div className="flex flex-wrap gap-2 motion-safe:animate-in motion-safe:duration-200 motion-safe:fade-in">
               <button
                 type="button"
-                onClick={togglePlayback}
-                disabled={!timeline}
-                aria-pressed={practice.playing}
-                className="flex h-10 items-center gap-2 rounded-full border px-4 text-[13px] transition-colors hover:bg-accent disabled:opacity-50"
+                onClick={() => newQuestion(question.notes[0].id)}
+                className="flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm text-primary-foreground"
               >
-                {practice.playing ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
-                {practice.playing ? t("stopExcerpt") : t("playExcerpt")}
+                {t("next")}
+                <ArrowRight className="size-4" aria-hidden="true" />
               </button>
-              <button
-                type="button"
-                aria-label={t("slower")}
-                onClick={() => practice.setBpm(Math.max(MIN_BPM, practice.bpm - BPM_STEP))}
-                className="flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
-              >
-                <Minus className="size-4" aria-hidden="true" />
-              </button>
-              <span className="min-w-14 text-center font-mono text-xs" aria-live="polite">
-                {t("bpm", { bpm: practice.bpm })}
-              </span>
-              <button
-                type="button"
-                aria-label={t("faster")}
-                onClick={() => practice.setBpm(Math.min(MAX_BPM, practice.bpm + BPM_STEP))}
-                className="flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
-              >
-                <Plus className="size-4" aria-hidden="true" />
+              <button type="button" onClick={listen} className="flex h-11 items-center gap-2 rounded-full border px-5 text-sm hover:bg-accent">
+                <Volume2 className="size-4" aria-hidden="true" />
+                {t("listen")}
               </button>
             </div>
+          )}
+        </div>
+
+        {failed === settings.pieceId ? (
+          <p role="alert" className="py-16 text-center text-sm text-muted-foreground">
+            {t("error")}
+          </p>
+        ) : !excerpt || !question ? (
+          <div className="flex min-h-56 items-center justify-center gap-2 text-sm text-muted-foreground">
+            <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+            {current && !question ? t("tooShort") : t("loading")}
           </div>
+        ) : (
+          <ScoreViewer
+            key={excerpt}
+            xml={excerpt}
+            scale={scale}
+            loadingLabel={t("loading")}
+            errorLabel={t("error")}
+            onRendered={onRendered}
+            className="score-quiz min-h-56 pb-8"
+          >
+            <span
+              ref={cursorRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 left-0 rounded-sm bg-highlight opacity-0 transition-opacity"
+            />
+            {layout && <Markers layout={layout} question={question} cursor={cursor} results={results} label={noteLabel} />}
+          </ScoreViewer>
+        )}
 
-          {failed === settings.pieceId ? (
-            <p role="alert" className="py-16 text-center text-sm text-muted-foreground">
-              {t("error")}
-            </p>
-          ) : !excerpt || !question ? (
-            <div className="flex items-center justify-center gap-2 py-24 text-sm text-muted-foreground">
-              <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-              {current && !question ? t("tooShort") : t("loading")}
-            </div>
-          ) : (
-            <ScoreViewer
-              key={excerpt}
-              xml={excerpt}
-              scale={72}
-              loadingLabel={t("loading")}
-              errorLabel={t("error")}
-              onRendered={onRendered}
-              className="score-quiz min-h-40 pb-8"
-            >
-              <span
-                ref={cursorRef}
-                aria-hidden="true"
-                className="pointer-events-none absolute top-0 left-0 rounded-sm bg-highlight opacity-0 transition-opacity"
-              />
-              {layout && <Markers layout={layout} question={question} cursor={cursor} results={results} label={noteLabel} />}
-            </ScoreViewer>
-          )}
-
-          {question && (
-            <figure className="mx-auto w-full max-w-xl">
-              <QuizFingerboard dots={dots} stringName={(s) => stringToNotation(s, notation)} title={t("fingerboard")} />
-              <figcaption className="mt-1 text-center text-xs text-muted-foreground">{t("fingerboardHint")}</figcaption>
-            </figure>
-          )}
-
-          {question && !done && (
-            <div className="flex flex-col items-center gap-3">
-              {settings.withAccidentals && (
-                <div role="radiogroup" aria-label={t("accidentalLabel")} className="flex gap-1.5">
-                  {ACCIDENTALS.map((a) => (
-                    <button
-                      key={a.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={accidental === a.alter}
-                      aria-label={t(`accName.${a.id}`)}
-                      onClick={() => setAccidental(a.alter)}
-                      className={cn(
-                        "flex size-11 items-center justify-center rounded-full border font-serif text-xl transition-colors",
-                        accidental === a.alter ? "border-annotation bg-annotation-soft text-annotation" : "text-muted-foreground hover:bg-accent"
-                      )}
-                    >
-                      {a.symbol}
-                    </button>
-                  ))}
-                </div>
-              )}
-              <div role="group" aria-label={t("answerPad")} className="grid w-full max-w-xl grid-cols-7 gap-1.5">
-                {LETTERS.map((l, i) => (
+        {question && !done && (
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3 border-t pt-4">
+            {settings.withAccidentals && (
+              <div role="radiogroup" aria-label={t("accidentalLabel")} className="flex gap-1.5">
+                {ACCIDENTALS.map((a) => (
                   <button
-                    key={l}
+                    key={a.id}
                     type="button"
-                    onClick={() => submit(l)}
-                    onPointerEnter={() => setPreview(l)}
-                    onPointerLeave={() => setPreview(null)}
-                    onFocus={() => setPreview(l)}
-                    onBlur={() => setPreview(null)}
-                    className="flex h-14 flex-col items-center justify-center rounded-md border bg-background text-base transition-colors hover:border-annotation hover:text-annotation"
+                    role="radio"
+                    aria-checked={accidental === a.alter}
+                    aria-label={t(`accName.${a.id}`)}
+                    onClick={() => setAccidental(a.alter)}
+                    className={cn(
+                      "flex size-12 items-center justify-center rounded-full border font-serif text-xl transition-colors",
+                      accidental === a.alter ? "border-annotation bg-annotation-soft text-annotation" : "text-muted-foreground hover:bg-accent"
+                    )}
                   >
-                    <span>{noteLabel(l, settings.withAccidentals ? accidental : 0)}</span>
-                    <span aria-hidden="true" className="font-mono text-[10px] text-muted-foreground">
-                      {i + 1}
-                    </span>
+                    {a.symbol}
                   </button>
                 ))}
               </div>
-            </div>
-          )}
-
-          {question && done && (
-            <div className="flex flex-col gap-4">
-              <ol className="flex flex-col">
-                {question.notes.map((n, i) => {
-                  const ok = results[i];
-                  const reason = explain(n);
-                  return (
-                    <li key={n.id} className="flex gap-3 border-t py-3">
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "mt-1 flex size-5 shrink-0 items-center justify-center rounded-full",
-                          ok ? "bg-annotation-soft text-annotation" : "bg-destructive/10 text-destructive"
-                        )}
-                      >
-                        {ok ? <Check className="size-3.5" /> : <X className="size-3.5" />}
-                      </span>
-                      <div className="flex min-w-0 flex-col gap-0.5">
-                        <p className="flex flex-wrap items-baseline gap-x-3">
-                          <span className="font-serif text-3xl leading-none">
-                            {noteLabel(n.step, n.alter)}
-                            <span className="ml-0.5 font-mono text-xs text-muted-foreground">{n.octave}</span>
-                          </span>
-                          <span className="text-sm">
-                            {ok
-                              ? t("correct")
-                              : t("wrong", { answer: noteLabel(answers[i].step, settings.withAccidentals ? answers[i].alter : 0) })}
-                          </span>
-                        </p>
-                        {reason && <p className="text-sm text-muted-foreground">{reason}</p>}
-                        <p className="text-xs text-muted-foreground">{where(n)}</p>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-              <div className="flex flex-wrap gap-2">
+            )}
+            <div role="group" aria-label={t("answerPad")} className="grid w-full max-w-2xl min-w-0 flex-1 basis-80 grid-cols-7 gap-1.5">
+              {LETTERS.map((l, i) => (
                 <button
+                  key={l}
                   type="button"
-                  onClick={() => newQuestion(question.notes[0].id)}
-                  className="flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm text-primary-foreground"
+                  onClick={() => submit(l)}
+                  onPointerEnter={() => setPreview(l)}
+                  onPointerLeave={() => setPreview(null)}
+                  onFocus={() => setPreview(l)}
+                  onBlur={() => setPreview(null)}
+                  className="flex h-16 min-w-0 flex-col items-center justify-center rounded-md border bg-background font-serif text-xl leading-none transition-colors hover:border-annotation hover:text-annotation sm:text-2xl"
                 >
-                  {t("next")}
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </button>
-                <button type="button" onClick={listen} className="flex h-11 items-center gap-2 rounded-full border px-5 text-sm hover:bg-accent">
-                  <Volume2 className="size-4" aria-hidden="true" />
-                  {t("listen")}
-                </button>
-              </div>
-            </div>
-          )}
-        </section>
-      </div>
-
-      <aside aria-label={t("settings")} className="flex w-full flex-[1_1_260px] flex-col gap-8 lg:max-w-[300px]">
-        <div className="flex flex-col gap-2.5">
-          <h2 className="font-serif text-2xl leading-none">{t("piece")}</h2>
-          <PiecePicker pieces={pieces} value={settings.pieceId} onChange={(id) => update({ pieceId: id })} />
-        </div>
-
-        <dl className="grid grid-cols-2 gap-x-6">
-          {statItems.map((s) => (
-            <div key={s.label} className="flex flex-col gap-0.5 border-t py-3">
-              <dt className="text-xs text-muted-foreground">{s.label}</dt>
-              <dd className="font-mono text-2xl">{s.value}</dd>
-            </div>
-          ))}
-        </dl>
-
-        {facts && (
-          <section className="flex flex-col gap-3">
-            <h2 className="font-serif text-2xl leading-none">{t("about")}</h2>
-            <dl className="flex flex-col text-sm">
-              <div className="flex flex-col gap-0.5 border-t py-2.5">
-                <dt className="text-xs text-muted-foreground">{t("keySignature")}</dt>
-                <dd>
-                  {keyLabel ?? "—"}
-                  <span className="block text-muted-foreground">
-                    {keyLetters.length ? t("keyLetters", { letters: keyLettersLabel, count: keyLetters.length }) : t("noKeyLetters")}
+                  <span>{noteLabel(l, settings.withAccidentals ? accidental : 0)}</span>
+                  <span aria-hidden="true" className="mt-1 font-mono text-[10px] text-muted-foreground">
+                    {i + 1}
                   </span>
-                </dd>
-              </div>
-              {facts.time && (
-                <div className="flex flex-col gap-0.5 border-t py-2.5">
-                  <dt className="text-xs text-muted-foreground">{t("timeSignature")}</dt>
-                  <dd>
-                    <span className="font-mono">
-                      {facts.time[0]}/{facts.time[1]}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {question && done && (
+          <div className="flex flex-col">
+            <ol className={cn("grid gap-x-6", question.notes.length > 1 && "md:grid-cols-2")}>
+              {question.notes.map((n, i) => {
+                const ok = results[i];
+                const reason = explain(n);
+                return (
+                  <li key={n.id} className="flex gap-3 border-t py-3">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "mt-1 flex size-5 shrink-0 items-center justify-center rounded-full motion-safe:animate-in motion-safe:duration-200 motion-safe:zoom-in-50",
+                        ok ? "bg-annotation-soft text-annotation" : "bg-destructive/10 text-destructive"
+                      )}
+                    >
+                      {ok ? <Check className="size-3.5" /> : <X className="size-3.5" />}
                     </span>
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <p className="flex flex-wrap items-baseline gap-x-3">
+                        <span className="font-serif text-3xl leading-none">
+                          {noteLabel(n.step, n.alter)}
+                          <span className="ml-0.5 font-mono text-xs text-muted-foreground">{n.octave}</span>
+                        </span>
+                        <span className="text-sm">
+                          {ok
+                            ? t("correct")
+                            : t("wrong", { answer: noteLabel(answers[i].step, settings.withAccidentals ? answers[i].alter : 0) })}
+                        </span>
+                      </p>
+                      {reason && <p className="text-sm text-muted-foreground">{reason}</p>}
+                      <p className="text-xs text-muted-foreground">{where(n)}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        )}
+      </Panel>
+
+      <aside aria-label={t("fingerboardTitle")} className="flex min-w-0 flex-col gap-4 xl:col-start-3 xl:row-start-1">
+        <Panel title={<PanelTitle icon={Hand}>{t("fingerboardTitle")}</PanelTitle>}>
+          <figure className="mx-auto w-full max-w-md">
+            <QuizFingerboard dots={dots} stringName={(s) => stringToNotation(s, notation)} title={t("fingerboard")} />
+            <figcaption className="mt-2 text-xs leading-relaxed text-muted-foreground">{t("fingerboardHint")}</figcaption>
+          </figure>
+        </Panel>
+
+        <Panel title={<PanelTitle icon={Target}>{t("session")}</PanelTitle>}>
+          <dl className="grid grid-cols-2 gap-x-4 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
+            {statItems.map((s, i) => (
+              <div key={s.label} className="flex flex-col gap-1 border-t pt-2.5 pb-1">
+                <dt className="text-xs text-muted-foreground">{s.label}</dt>
+                <dd className={cn("font-serif text-3xl leading-none", i === 0 && "text-section")}>{s.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Panel>
+      </aside>
+
+      <aside aria-label={t("settings")} className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-1">
+        <Panel title={<PanelTitle icon={Music}>{t("piece")}</PanelTitle>}>
+          <PiecePicker pieces={pieces} value={settings.pieceId} onChange={(id) => update({ pieceId: id })} />
+
+          {facts && (
+            <section aria-label={t("about")} className="flex flex-col gap-2">
+              <h3 className="mt-1 text-[11px] tracking-wide text-muted-foreground uppercase">{t("about")}</h3>
+              <dl className="flex flex-col text-sm">
+                <div className="flex flex-col gap-0.5 border-t py-2.5">
+                  <dt className="text-xs text-muted-foreground">{t("keySignature")}</dt>
+                  <dd>
+                    {keyLabel ?? "—"}
                     <span className="block text-muted-foreground">
-                      {t("timeExplain", { beats: facts.time[0], unit: String(facts.time[1]) })}
+                      {keyLetters.length ? t("keyLetters", { letters: keyLettersLabel, count: keyLetters.length }) : t("noKeyLetters")}
                     </span>
                   </dd>
                 </div>
-              )}
-              <div className="flex flex-col gap-0.5 border-t py-2.5">
-                <dt className="text-xs text-muted-foreground">{t("size")}</dt>
-                <dd>{t("sizeValue", { bars: facts.measureCount, notes: facts.notes.length })}</dd>
-              </div>
-            </dl>
-            <Link href={`/scores/${settings.pieceId}`} className="self-start text-sm text-annotation hover:underline">
-              {t("openScore")}
-            </Link>
-          </section>
-        )}
+                {facts.time && (
+                  <div className="flex flex-col gap-0.5 border-t py-2.5">
+                    <dt className="text-xs text-muted-foreground">{t("timeSignature")}</dt>
+                    <dd>
+                      <span className="font-mono">
+                        {facts.time[0]}/{facts.time[1]}
+                      </span>
+                      <span className="block text-muted-foreground">
+                        {t("timeExplain", { beats: facts.time[0], unit: String(facts.time[1]) })}
+                      </span>
+                    </dd>
+                  </div>
+                )}
+                <div className="flex flex-col gap-0.5 border-t py-2.5">
+                  <dt className="text-xs text-muted-foreground">{t("size")}</dt>
+                  <dd>{t("sizeValue", { bars: facts.measureCount, notes: facts.notes.length })}</dd>
+                </div>
+              </dl>
+              <Link href={`/scores/${settings.pieceId}`} className="flex min-h-10 items-center self-start text-sm text-annotation hover:underline">
+                {t("openScore")}
+              </Link>
+            </section>
+          )}
+        </Panel>
 
-        <p className="text-xs leading-relaxed text-muted-foreground">{t("shortcuts")}</p>
+        <p className="flex gap-2 px-1 text-xs leading-relaxed text-muted-foreground">
+          <Keyboard className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          {t("shortcuts")}
+        </p>
       </aside>
     </div>
+  );
+}
+
+/** A panel title with the section's small icon tile. */
+function PanelTitle({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+  return (
+    <span className="flex items-center gap-3">
+      <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-md bg-section-soft text-section">
+        <Icon className="size-[18px]" />
+      </span>
+      {children}
+    </span>
   );
 }
 

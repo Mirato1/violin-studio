@@ -59,6 +59,8 @@ export function useFlashcards() {
   const [progressMap, setProgressMap] = useState<ProgressMap>({});
   const [currentNote, setCurrentNote] = useState<ViolinNote | null>(null);
   const [loading, setLoading] = useState(true);
+  /** Saved progress could not be read: the deck works, but starts from scratch. */
+  const [offline, setOffline] = useState(false);
   const [filter, setFilterState] = useState<DeckFilter>(DEFAULT_FILTER);
   const deck = useMemo(() => deckFor(filter), [filter]);
 
@@ -88,6 +90,7 @@ export function useFlashcards() {
       })
       .catch(() => {
         setCurrentNote(pickNextNote({}, deckFor(DEFAULT_FILTER)));
+        setOffline(true);
         setLoading(false);
       });
   }, []);
@@ -144,6 +147,7 @@ export function useFlashcards() {
   return {
     currentNote,
     loading,
+    offline,
     grade,
     filter,
     setFilter,

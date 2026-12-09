@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Check, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Locale } from "@/i18n/config";
 import { useNotation } from "@/contexts/NotationContext";
@@ -21,6 +22,7 @@ import {
   type BoardSpot,
 } from "@/lib/violin/handShape";
 import { ScoreViewer } from "@/components/score/ScoreViewer";
+import { Panel } from "@/components/layout/Page";
 import { FirstPositionBoard, type BoardDot } from "@/components/violin/FirstPositionBoard";
 import { cn } from "@/lib/utils";
 
@@ -127,45 +129,66 @@ export function FingerTrainer() {
     }
   }
 
+  const right = !!answer && answer.right;
+  const wrong = !!answer && !answer.right;
+
   return (
-    <div className="flex flex-col gap-6">
-      <label className="flex flex-col gap-2 self-start">
-        <span className="text-sm text-muted-foreground">{t("key")}</span>
-        <select value={keyId} onChange={(e) => chooseKey(e.target.value)} className="h-10 rounded-md border bg-sheet px-3 text-sm">
-          {HAND_KEYS.map((k) => (
-            <option key={k.id} value={k.id}>
-              {keyName(k.fifths, "major", locale)}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <div className="flex flex-wrap items-start gap-x-12 gap-y-6">
-        <div className="w-full max-w-[340px] flex-[1_1_280px]">
-          <FirstPositionBoard
-            dots={dots}
-            onPress={press}
-            stringName={stringName}
-            describe={(dot) => where(dot)}
-            title={t("board")}
-          />
-        </div>
-
-        <div className="flex min-w-0 flex-[1_1_260px] flex-col gap-4">
-          <span className="text-sm text-muted-foreground">{t("prompt")}</span>
-          <div className="w-44 [&_.score-pages_svg]:mx-auto">
+    <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(280px,0.6fr)]">
+      <Panel
+        title={t("prompt")}
+        aside={
+          <label className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground">{t("key")}</span>
+            <select value={keyId} onChange={(e) => chooseKey(e.target.value)} className="h-10 rounded-md border bg-sheet px-2.5 text-sm">
+              {HAND_KEYS.map((k) => (
+                <option key={k.id} value={k.id}>
+                  {keyName(k.fifths, "major", locale)}
+                </option>
+              ))}
+            </select>
+          </label>
+        }
+        className={cn("transition-colors duration-200 lg:row-span-2 xl:row-span-1", right && "border-annotation", wrong && "border-destructive")}
+      >
+        <div className="flex flex-1 items-center justify-center">
+          <div className="min-h-48 w-full max-w-96 [&_.score-pages_svg]:mx-auto">
             {target != null && (
-              <ScoreViewer xml={noteInKeyXml(key, target)} scale={130} fit loadingLabel={t("loading")} errorLabel={t("loading")} className="min-h-36" />
+              <ScoreViewer xml={noteInKeyXml(key, target)} scale={250} fit loadingLabel={t("loading")} errorLabel={t("loading")} className="min-h-48" />
             )}
           </div>
-          <p role="status" className={cn("min-h-12 max-w-sm text-sm leading-relaxed", answer && !answer.right && "text-destructive")}>
-            {target != null && answer
-              ? answer.right
-                ? t("right", { note: noteName(target) })
-                : t("wrong", { note: noteName(target), where: spotsFor(target).map(where).join(t("or")) })
-              : ""}
-          </p>
-          <dl className="flex flex-wrap gap-x-8 gap-y-2 font-mono text-sm">
+        </div>
+        <p role="status" className={cn("flex min-h-12 items-start gap-2.5 border-t pt-3 text-sm leading-relaxed", wrong && "text-destructive")}>
+          {target != null && answer && (
+            <>
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "mt-px grid size-6 shrink-0 place-items-center rounded-full text-sheet motion-safe:animate-in motion-safe:duration-200 motion-safe:fade-in motion-safe:zoom-in-50",
+                  right ? "bg-annotation" : "bg-destructive"
+                )}
+              >
+                {right ? <Check className="size-4" /> : <X className="size-4" />}
+              </span>
+              <span className={cn(right && "font-serif text-xl leading-6")}>
+                {right
+                  ? t("right", { note: noteName(target) })
+                  : t("wrong", { note: noteName(target), where: spotsFor(target).map(where).join(t("or")) })}
+              </span>
+            </>
+          )}
+        </p>
+      </Panel>
+
+      {/* Tablet: the note takes the left column; the board and the results share the right one. */}
+      <Panel title={t("boardTitle")}>
+        <div className="mx-auto w-full max-w-[600px] lg:max-xl:max-w-[400px] [&>svg]:max-w-none">
+          <FirstPositionBoard dots={dots} onPress={press} stringName={stringName} describe={(dot) => where(dot)} title={t("board")} />
+        </div>
+      </Panel>
+
+      <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 xl:col-start-3">
+        <Panel title={t("results")} className="lg:max-xl:flex-row lg:max-xl:items-center lg:max-xl:justify-between lg:max-xl:gap-6">
+          <dl className="grid grid-cols-3 gap-3 lg:max-xl:max-w-xs lg:max-xl:flex-1">
             {(
               [
                 ["accuracy", `${stats.right} / ${stats.total}`],
@@ -173,13 +196,27 @@ export function FingerTrainer() {
                 ["best", stats.best],
               ] as const
             ).map(([label, value]) => (
-              <div key={label} className="flex flex-col gap-0.5">
-                <dt className="font-sans text-xs text-muted-foreground">{t(`stats.${label}`)}</dt>
-                <dd>{value}</dd>
+              <div key={label} className="flex min-w-0 flex-col-reverse gap-1">
+                <dt className="text-xs text-muted-foreground">{t(`stats.${label}`)}</dt>
+                <dd
+                  // Remounting on a new streak replays the pop.
+                  key={label === "streak" ? value : undefined}
+                  className={cn(
+                    "origin-left font-serif text-4xl leading-none whitespace-nowrap",
+                    label === "streak" && "text-section",
+                    label === "streak" && stats.streak > 0 && "motion-safe:animate-in motion-safe:duration-200 motion-safe:zoom-in-75"
+                  )}
+                >
+                  {value}
+                </dd>
               </div>
             ))}
           </dl>
-        </div>
+        </Panel>
+        <details className="rounded-lg border bg-sheet px-4 text-sm sm:px-5">
+          <summary className="cursor-pointer py-2.5 text-muted-foreground hover:text-foreground">{t("howTo")}</summary>
+          <p className="pb-4 leading-relaxed">{t("description")}</p>
+        </details>
       </div>
     </div>
   );
