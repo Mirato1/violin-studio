@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Mic, Minus, Plus, Square } from "lucide-react";
+import { Gauge, Mic, Minus, Plus, Square } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Panel } from "@/components/layout/Page";
+import { HowTo, ToolTitle } from "@/components/tools/ToolPanel";
 import { useNotation } from "@/contexts/NotationContext";
 import { useTuner } from "@/hooks/useTuner";
 import { stringToNotation, toNotation } from "@/lib/notation";
@@ -45,11 +47,8 @@ function save(value: { a4: number; mode: TunerMode }) {
   }
 }
 
-const pill = (on: boolean) =>
-  cn(
-    "flex min-h-11 min-w-11 items-center justify-center rounded-full border px-3.5 text-sm whitespace-nowrap transition-colors",
-    on ? "border-annotation text-annotation" : "hover:bg-accent"
-  );
+const stepButton =
+  "flex size-11 shrink-0 items-center justify-center rounded-full border transition-colors hover:bg-accent disabled:opacity-40";
 
 const signed = (cents: number) => `${cents > 0 ? "+" : cents < 0 ? "−" : ""}${Math.abs(cents)}`;
 
@@ -101,20 +100,17 @@ export function Tuner() {
   const spoken = announced == null ? null : readTuning(announced, a4, mode);
   const needle = reading ? Math.max(-50, Math.min(50, reading.cents)) : 0;
 
-  return (
-    <section aria-labelledby="tools-tuner" className="flex flex-col gap-4 border-t pt-6">
-      <div className="max-w-2xl">
-        <h2 id="tools-tuner" className="font-serif text-3xl">{t("title")}</h2>
-        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{t("description")}</p>
-      </div>
+  const tone = reading ? (inTune ? "text-annotation" : "text-warn") : "text-muted-foreground";
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+  return (
+    <Panel aria-labelledby="tools-tuner" title={<ToolTitle id="tools-tuner" icon={<Gauge />}>{t("title")}</ToolTitle>}>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <button
           type="button"
           aria-pressed={listening}
           onClick={() => void toggle()}
           className={cn(
-            "flex min-h-11 items-center gap-2 self-start rounded-full px-5 text-sm transition-colors",
+            "flex min-h-11 items-center gap-2 rounded-full px-5 text-sm whitespace-nowrap transition-colors",
             listening ? "border border-annotation text-annotation" : "bg-primary text-primary-foreground"
           )}
         >
@@ -131,7 +127,7 @@ export function Tuner() {
               aria-checked={mode === m}
               onClick={() => chooseMode(m)}
               className={cn(
-                "h-9 min-w-11 rounded-full px-3 text-[13px] transition-colors",
+                "h-10 min-w-11 rounded-full px-3 text-[13px] transition-colors",
                 mode === m ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -139,92 +135,94 @@ export function Tuner() {
             </button>
           ))}
         </div>
+      </div>
 
-        <div role="group" aria-label={t("reference")} className="flex items-center gap-2">
-          <button type="button" onClick={() => chooseA4(a4 - 1)} disabled={a4 <= MIN_A4} aria-label={t("referenceLower")} title={t("referenceLower")} className={cn(pill(false), "disabled:opacity-40")}>
+      {error && <p role="alert" className="text-sm text-destructive">{tMic(`micError.${error}`)}</p>}
+
+      {/* The meter stays in place while idle, dimmed, so the panel does not jump when the microphone starts. */}
+      <div className={cn("flex flex-1 flex-col justify-center gap-3 transition-opacity", !listening && "opacity-60")}>
+        {mode === "violin" && (
+          <div aria-hidden="true" className="grid grid-cols-4 gap-2">
+            {VIOLIN_STRINGS.map((s, i) => {
+              const on = reading?.string === i;
+              return (
+                <span
+                  key={s.midi}
+                  className={cn(
+                    "flex h-10 items-center justify-center rounded-md border px-2 font-serif text-xl whitespace-nowrap transition-colors",
+                    !on && "text-muted-foreground",
+                    on && (inTune ? "border-annotation bg-annotation/10 text-annotation" : "border-warn text-warn")
+                  )}
+                >
+                  {stringName(i)}
+                </span>
+              );
+            })}
+          </div>
+        )}
+
+        <div aria-hidden="true" className="flex items-end justify-between gap-4">
+          <span className={cn("font-serif text-7xl leading-none", tone)}>
+            {reading ? noteName(reading.midi) : "—"}
+            {reading && <span className="ml-1 text-3xl">{spell(reading.midi, null).octave}</span>}
+          </span>
+          <span className="flex flex-col items-end gap-1 font-mono tabular-nums">
+            <span className={cn("text-2xl", tone)}>{reading ? `${signed(reading.cents)} ¢` : "— ¢"}</span>
+            <span className="text-sm text-muted-foreground">{frequency != null ? `${frequency.toFixed(1)} Hz` : "— Hz"}</span>
+          </span>
+        </div>
+
+        <div aria-hidden="true" className="flex flex-col gap-1.5">
+          <div className="relative h-16 rounded-md bg-tray">
+            <div className="absolute inset-y-0 left-[45%] w-[10%] bg-annotation/20" />
+            {TICKS.map((tick) => (
+              <div
+                key={tick}
+                className={cn("absolute w-px -translate-x-1/2 bg-muted-foreground", tick === 0 ? "inset-y-0 w-0.5" : "inset-y-4 opacity-50")}
+                style={{ left: `${50 + tick}%` }}
+              />
+            ))}
+            {reading && (
+              <div
+                className={cn("absolute inset-y-1 w-1.5 -translate-x-1/2 rounded-full transition-[left] duration-100 ease-linear", inTune ? "bg-annotation" : "bg-warn")}
+                style={{ left: `${50 + needle}%` }}
+              />
+            )}
+          </div>
+          <div className="flex justify-between font-mono text-xs text-muted-foreground">
+            <span>−50 · {t("low")}</span>
+            <span>0</span>
+            <span>{t("high")} · +50</span>
+          </div>
+        </div>
+
+        <p aria-hidden={listening} className={cn("min-h-10 text-sm", listening ? tone : "text-muted-foreground")}>
+          {!listening ? t("description") : reading ? guidance(reading) : t("listening")}
+        </p>
+
+        {listening && (
+          <p role="status" className="sr-only">
+            {spoken ? `${noteName(spoken.midi)} ${spell(spoken.midi, null).octave}. ${guidance(spoken)}` : t("listening")}
+          </p>
+        )}
+      </div>
+
+      <div role="group" aria-label={t("reference")} className="flex items-center justify-between gap-2">
+        <span className="text-sm text-muted-foreground">{t("reference")}</span>
+        <span className="flex items-center gap-2">
+          <button type="button" onClick={() => chooseA4(a4 - 1)} disabled={a4 <= MIN_A4} aria-label={t("referenceLower")} title={t("referenceLower")} className={stepButton}>
             <Minus className="size-4" aria-hidden="true" />
           </button>
           <span className="min-w-[11ch] text-center font-mono text-sm tabular-nums">
             {stringToNotation("A", notation)} = {a4} Hz
           </span>
-          <button type="button" onClick={() => chooseA4(a4 + 1)} disabled={a4 >= MAX_A4} aria-label={t("referenceHigher")} title={t("referenceHigher")} className={cn(pill(false), "disabled:opacity-40")}>
+          <button type="button" onClick={() => chooseA4(a4 + 1)} disabled={a4 >= MAX_A4} aria-label={t("referenceHigher")} title={t("referenceHigher")} className={stepButton}>
             <Plus className="size-4" aria-hidden="true" />
           </button>
-        </div>
+        </span>
       </div>
 
-      {error && <p role="alert" className="text-sm text-destructive">{tMic(`micError.${error}`)}</p>}
-
-      {listening && (
-        <div className="flex max-w-2xl flex-col gap-4 rounded-lg border bg-sheet p-4 sm:p-6">
-          {mode === "violin" && (
-            <div aria-hidden="true" className="flex gap-2">
-              {VIOLIN_STRINGS.map((s, i) => {
-                const on = reading?.string === i;
-                return (
-                  <span
-                    key={s.midi}
-                    className={cn(
-                      "flex h-11 min-w-14 items-center justify-center rounded-full border px-3 font-serif text-2xl transition-colors",
-                      !on && "text-muted-foreground",
-                      on && (inTune ? "border-annotation bg-annotation/10 text-annotation" : "border-warn text-warn")
-                    )}
-                  >
-                    {stringName(i)}
-                  </span>
-                );
-              })}
-            </div>
-          )}
-
-          <div aria-hidden="true" className="flex items-end justify-between gap-4">
-            <span className={cn("font-serif text-7xl leading-none", reading ? (inTune ? "text-annotation" : "text-warn") : "text-muted-foreground")}>
-              {reading ? noteName(reading.midi) : "—"}
-              {reading && <span className="ml-1 text-3xl">{spell(reading.midi, null).octave}</span>}
-            </span>
-            <span className="flex flex-col items-end gap-1 font-mono tabular-nums">
-              <span className={cn("text-2xl", reading ? (inTune ? "text-annotation" : "text-warn") : "text-muted-foreground")}>
-                {reading ? `${signed(reading.cents)} ¢` : "— ¢"}
-              </span>
-              <span className="text-sm text-muted-foreground">{frequency != null ? `${frequency.toFixed(1)} Hz` : "— Hz"}</span>
-            </span>
-          </div>
-
-          <div aria-hidden="true" className="flex flex-col gap-1.5">
-            <div className="relative h-14 rounded-md bg-tray">
-              <div className="absolute inset-y-0 left-[45%] w-[10%] bg-annotation/20" />
-              {TICKS.map((tick) => (
-                <div
-                  key={tick}
-                  className={cn("absolute w-px -translate-x-1/2 bg-muted-foreground", tick === 0 ? "inset-y-0 w-0.5" : "inset-y-4 opacity-50")}
-                  style={{ left: `${50 + tick}%` }}
-                />
-              ))}
-              {reading && (
-                <div
-                  className={cn("absolute inset-y-1 w-1.5 -translate-x-1/2 rounded-full transition-[left] duration-100 ease-linear", inTune ? "bg-annotation" : "bg-warn")}
-                  style={{ left: `${50 + needle}%` }}
-                />
-              )}
-            </div>
-            <div className="flex justify-between font-mono text-xs text-muted-foreground">
-              <span>−50 · {t("low")}</span>
-              <span>0</span>
-              <span>{t("high")} · +50</span>
-            </div>
-          </div>
-
-          <p aria-hidden="true" className={cn("min-h-6 text-sm", reading ? (inTune ? "text-annotation" : "text-warn") : "text-muted-foreground")}>
-            {reading ? guidance(reading) : t("listening")}
-          </p>
-
-          <p role="status" className="sr-only">
-            {spoken ? `${noteName(spoken.midi)} ${spell(spoken.midi, null).octave}. ${guidance(spoken)}` : t("listening")}
-          </p>
-        </div>
-      )}
-
-      <p className="max-w-2xl text-sm leading-relaxed">{t("how")}</p>
-    </section>
+      <HowTo label={t("howTo")}>{t("how")}</HowTo>
+    </Panel>
   );
 }

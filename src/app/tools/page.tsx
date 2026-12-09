@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useSyncExternalStore } from "react";
-import { Minus, Play, Plus, Square } from "lucide-react";
+import { AudioLines, AudioWaveform, Metronome, Minus, Play, Plus, Square } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useNotation } from "@/contexts/NotationContext";
 import { stringToNotation, toNotation } from "@/lib/notation";
@@ -21,27 +21,26 @@ import {
   toggleMetronome,
   toggleString,
 } from "@/lib/audio/tools";
+import { PageHeader, PageShell, Panel } from "@/components/layout/Page";
+import { HowTo, ToolTitle } from "@/components/tools/ToolPanel";
 import { Tuner } from "@/components/tools/Tuner";
 import { cn } from "@/lib/utils";
 
 /** G3 up to F#4: one of each pitch class, starting on the violin's lowest note. */
 const DRONE_NOTES = Array.from({ length: 12 }, (_, i) => 55 + i);
+/** `gauge` draws each string's thickness on its key, lowest string thickest. */
 const OPEN_STRINGS = [
-  { letter: "G", midi: 55 },
-  { letter: "D", midi: 62 },
-  { letter: "A", midi: 69 },
-  { letter: "E", midi: 76 },
+  { letter: "G", midi: 55, gauge: "h-1.5" },
+  { letter: "D", midi: 62, gauge: "h-1" },
+  { letter: "A", midi: 69, gauge: "h-0.5" },
+  { letter: "E", midi: 76, gauge: "h-px" },
 ];
 
-const pill = (on: boolean) =>
-  cn(
-    "flex min-h-11 min-w-11 items-center justify-center rounded-full border px-3.5 text-sm whitespace-nowrap transition-colors",
-    on ? "border-annotation text-annotation" : "hover:bg-accent"
-  );
+const roundButton = "flex size-11 shrink-0 items-center justify-center rounded-full border transition-colors hover:bg-accent";
 
 const startButton = (on: boolean) =>
   cn(
-    "flex min-h-11 items-center gap-2 self-start rounded-full px-5 text-sm transition-colors",
+    "flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm whitespace-nowrap transition-colors",
     on ? "border border-annotation text-annotation" : "bg-primary text-primary-foreground"
   );
 
@@ -64,84 +63,101 @@ export default function ToolsPage() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-10 px-4 py-10 sm:px-8">
-      <div className="max-w-2xl">
-        <h1 className="font-serif text-5xl tracking-tight">{t("title")}</h1>
-        <p className="mt-3 leading-relaxed text-muted-foreground">{t("description")}</p>
-      </div>
+    <PageShell section="tools">
+      <PageHeader title={t("title")} description={t("description")} />
 
-      <section aria-labelledby="tools-drone" className="flex flex-col gap-4 border-t pt-6">
-        <div className="max-w-2xl">
-          <h2 id="tools-drone" className="font-serif text-3xl">{t("drone.title")}</h2>
-          <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{t("drone.description")}</p>
-        </div>
-        <div role="radiogroup" aria-label={t("drone.note")} className="flex flex-wrap gap-1.5">
-          {DRONE_NOTES.map((midi) => (
-            <button key={midi} type="button" role="radio" aria-checked={drone.midi === midi} onClick={() => setDroneNote(midi)} className={pill(drone.midi === midi)}>
-              {noteName(midi)}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-[1fr_1fr_1.3fr_0.9fr]">
+        <Panel aria-labelledby="tools-drone" title={<ToolTitle id="tools-drone" icon={<AudioWaveform />}>{t("drone.title")}</ToolTitle>} className="@container">
+          <p className="text-sm text-muted-foreground">{t("drone.description")}</p>
+          <div role="radiogroup" aria-label={t("drone.note")} className="grid grid-cols-4 gap-1.5 @sm:grid-cols-6">
+            {DRONE_NOTES.map((midi) => {
+              const on = drone.midi === midi;
+              return (
+                <button
+                  key={midi}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setDroneNote(midi)}
+                  className={cn(
+                    "flex h-12 items-center justify-center rounded-md border font-serif text-xl whitespace-nowrap transition-colors",
+                    on ? "border-annotation bg-annotation/10 text-annotation" : "hover:bg-accent"
+                  )}
+                >
+                  {noteName(midi)}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <button type="button" aria-pressed={drone.on} onClick={() => void toggleDrone()} className={startButton(drone.on)}>
+              {drone.on ? <Square className="size-4" aria-hidden="true" /> : <Play className="size-4" fill="currentColor" aria-hidden="true" />}
+              {drone.on ? t("drone.stop") : t("drone.start")}
             </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <button type="button" aria-pressed={drone.on} onClick={() => void toggleDrone()} className={startButton(drone.on)}>
-            {drone.on ? <Square className="size-4" aria-hidden="true" /> : <Play className="size-4" fill="currentColor" aria-hidden="true" />}
-            {drone.on ? t("drone.stop") : t("drone.start")}
-          </button>
-          <label className="flex items-center gap-2.5 text-sm text-muted-foreground">
-            {t("drone.level")}
+            <label className="flex min-w-40 flex-1 items-center gap-2.5 text-sm text-muted-foreground">
+              {t("drone.level")}
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={Math.round(drone.level * 100)}
+                onChange={(e) => setDroneLevel(Number(e.target.value) / 100)}
+                className="h-11 min-w-0 flex-1 accent-[var(--annotation)]"
+              />
+            </label>
+          </div>
+          <HowTo label={t("howTo")}>{t("drone.how")}</HowTo>
+        </Panel>
+
+        <Panel aria-labelledby="tools-metronome" title={<ToolTitle id="tools-metronome" icon={<Metronome />}>{t("metronome.title")}</ToolTitle>}>
+          <div className="flex flex-1 flex-col justify-center gap-3">
+            <div className="flex items-center justify-center gap-4">
+              <button type="button" onClick={() => setMetronomeBpm(metronome.bpm - 4)} aria-label={t("metronome.slower")} title={t("metronome.slower")} className={roundButton}>
+                <Minus className="size-4" aria-hidden="true" />
+              </button>
+              <span className="flex flex-col items-center">
+                <span className="w-[3ch] text-center font-serif text-8xl leading-none text-section tabular-nums">{metronome.bpm}</span>
+                <span className="text-sm text-muted-foreground">{t("metronome.bpm")}</span>
+              </span>
+              <button type="button" onClick={() => setMetronomeBpm(metronome.bpm + 4)} aria-label={t("metronome.faster")} title={t("metronome.faster")} className={roundButton}>
+                <Plus className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+            <div aria-hidden="true" className="flex h-7 items-center justify-center gap-3">
+              {Array.from({ length: metronome.beats }, (_, i) => (
+                <span
+                  key={i}
+                  className={cn(
+                    "size-4 rounded-full border-2 motion-safe:transition-transform motion-safe:duration-100",
+                    metronome.beat === i ? "border-annotation bg-annotation" : "border-border",
+                    metronome.beat === i && i === 0 && "scale-125"
+                  )}
+                />
+              ))}
+            </div>
             <input
               type="range"
-              min={0}
-              max={100}
-              value={Math.round(drone.level * 100)}
-              onChange={(e) => setDroneLevel(Number(e.target.value) / 100)}
-              className="h-11 w-36 accent-[var(--annotation)]"
+              min={MIN_BPM}
+              max={MAX_BPM}
+              value={metronome.bpm}
+              onChange={(e) => setMetronomeBpm(Number(e.target.value))}
+              aria-label={t("metronome.tempo")}
+              className="h-11 w-full accent-[var(--annotation)]"
             />
-          </label>
-        </div>
-        <p className="max-w-2xl text-sm leading-relaxed">{t("drone.how")}</p>
-      </section>
-
-      <section aria-labelledby="tools-metronome" className="flex flex-col gap-4 border-t pt-6">
-        <h2 id="tools-metronome" className="font-serif text-3xl">{t("metronome.title")}</h2>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <button type="button" onClick={() => setMetronomeBpm(metronome.bpm - 4)} aria-label={t("metronome.slower")} title={t("metronome.slower")} className={pill(false)}>
-            <Minus className="size-4" aria-hidden="true" />
-          </button>
-          <span className="flex items-baseline gap-2">
-            <span className="w-[3ch] text-center font-serif text-6xl leading-none tabular-nums">{metronome.bpm}</span>
-            <span className="text-sm text-muted-foreground">{t("metronome.bpm")}</span>
-          </span>
-          <button type="button" onClick={() => setMetronomeBpm(metronome.bpm + 4)} aria-label={t("metronome.faster")} title={t("metronome.faster")} className={pill(false)}>
-            <Plus className="size-4" aria-hidden="true" />
-          </button>
-          <div aria-hidden="true" className="flex items-center gap-2 pl-2">
-            {Array.from({ length: metronome.beats }, (_, i) => (
-              <span
-                key={i}
-                className={cn(
-                  "size-4 rounded-full border-2",
-                  metronome.beat === i ? "border-annotation bg-annotation" : "border-border",
-                  metronome.beat === i && i === 0 && "scale-125"
-                )}
-              />
-            ))}
           </div>
-        </div>
-        <input
-          type="range"
-          min={MIN_BPM}
-          max={MAX_BPM}
-          value={metronome.bpm}
-          onChange={(e) => setMetronomeBpm(Number(e.target.value))}
-          aria-label={t("metronome.tempo")}
-          className="h-11 w-full max-w-sm accent-[var(--annotation)]"
-        />
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <button type="button" aria-pressed={metronome.on} onClick={() => void toggleMetronome()} className={startButton(metronome.on)}>
-            {metronome.on ? <Square className="size-4" aria-hidden="true" /> : <Play className="size-4" fill="currentColor" aria-hidden="true" />}
-            {metronome.on ? t("metronome.stop") : t("metronome.start")}
-          </button>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <button type="button" aria-pressed={metronome.on} onClick={() => void toggleMetronome()} className={cn(startButton(metronome.on), "flex-1")}>
+              {metronome.on ? <Square className="size-4" aria-hidden="true" /> : <Play className="size-4" fill="currentColor" aria-hidden="true" />}
+              {metronome.on ? t("metronome.stop") : t("metronome.start")}
+            </button>
+            <button
+              type="button"
+              onClick={tap}
+              className={cn("flex min-h-11 flex-1 items-center justify-center rounded-full border px-4 text-sm whitespace-nowrap transition-colors hover:bg-accent")}
+            >
+              {t("metronome.tap")}
+            </button>
+          </div>
           <div role="radiogroup" aria-label={t("metronome.meter")} className="flex rounded-full border p-0.5">
             {METERS.map((m) => (
               <button
@@ -151,7 +167,7 @@ export default function ToolsPage() {
                 aria-checked={metronome.beats === m}
                 onClick={() => setMetronomeBeats(m)}
                 className={cn(
-                  "h-9 min-w-11 rounded-full px-3 text-[13px] transition-colors",
+                  "h-10 min-w-11 flex-1 rounded-full px-3 text-[13px] transition-colors",
                   metronome.beats === m ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -159,32 +175,36 @@ export default function ToolsPage() {
               </button>
             ))}
           </div>
-          <button type="button" onClick={tap} className={pill(false)}>
-            {t("metronome.tap")}
-          </button>
-        </div>
-        <p className="max-w-2xl text-sm leading-relaxed">{t("metronome.how")}</p>
-      </section>
+          <HowTo label={t("howTo")}>{t("metronome.how")}</HowTo>
+        </Panel>
 
-      <Tuner />
+        <Tuner />
 
-      <section aria-labelledby="tools-strings" className="flex flex-col gap-4 border-t pt-6">
-        <div className="max-w-2xl">
-          <h2 id="tools-strings" className="font-serif text-3xl">{t("strings.title")}</h2>
-          <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{t("strings.description")}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {OPEN_STRINGS.map((s) => {
-            const on = strings.includes(s.midi);
-            return (
-              <button key={s.midi} type="button" aria-pressed={on} onClick={() => void toggleString(s.midi)} className={cn(pill(on), "min-w-16 font-serif text-2xl")}>
-                {stringToNotation(s.letter, notation)}
-              </button>
-            );
-          })}
-        </div>
-        <p className="max-w-2xl text-sm leading-relaxed">{t("strings.how")}</p>
-      </section>
-    </div>
+        <Panel aria-labelledby="tools-strings" title={<ToolTitle id="tools-strings" icon={<AudioLines />}>{t("strings.title")}</ToolTitle>}>
+          <p className="text-sm text-muted-foreground">{t("strings.description")}</p>
+          <div className="grid flex-1 auto-rows-fr grid-cols-4 gap-2 2xl:grid-cols-2">
+            {OPEN_STRINGS.map((s) => {
+              const on = strings.includes(s.midi);
+              return (
+                <button
+                  key={s.midi}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => void toggleString(s.midi)}
+                  className={cn(
+                    "flex min-h-24 flex-col items-center justify-center gap-3 rounded-md border px-3 transition-colors",
+                    on ? "border-annotation bg-annotation/10 text-annotation" : "hover:bg-accent"
+                  )}
+                >
+                  <span className="font-serif text-4xl leading-none 2xl:text-5xl">{stringToNotation(s.letter, notation)}</span>
+                  <span aria-hidden="true" className={cn("w-3/5 rounded-full bg-current", s.gauge, !on && "opacity-40")} />
+                </button>
+              );
+            })}
+          </div>
+          <HowTo label={t("howTo")}>{t("strings.how")}</HowTo>
+        </Panel>
+      </div>
+    </PageShell>
   );
 }
