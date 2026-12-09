@@ -1,6 +1,7 @@
 import type { Locale } from "@/i18n/config";
 import type { Melody } from "@/lib/score/melody";
 import { pianoPieces } from "./pianoPieces";
+import { requestedPieces } from "./requested";
 import { scales } from "./scales";
 import { moreWorks } from "./works";
 
@@ -69,6 +70,7 @@ export const CATALOG: CatalogEntry[] = [
     credit: "© 2014 Michael Scott Cuthbert, CC BY · music21 corpus",
   },
   ...moreWorks(),
+  ...requestedPieces(),
   ...famousThemes(),
   ...tunes(),
   ...scales(),
