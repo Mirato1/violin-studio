@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, GraduationCap, Layers, Library, Piano, Timer, TrendingUp } from "lucide-react";
+import { BookOpen, GraduationCap, House, Layers, Library, Piano, Timer, TrendingUp } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Wordmark } from "@/components/brand/Logo";
 import { NavLink } from "./NavLink";
@@ -22,6 +22,10 @@ export async function SiteHeader() {
 
       <nav aria-label={t("nav")} className="flex flex-wrap items-center">
         <NavLink href="/">
+          <House {...iconProps} />
+          {t("start")}
+        </NavLink>
+        <NavLink href="/library">
           <Library {...iconProps} />
           {t("library")}
         </NavLink>

@@ -16,7 +16,8 @@
     "theory": "Teoría",
     "tools": "Herramientas",
     "piano": "Piano",
-    "progress": "Progreso"
+    "progress": "Progreso",
+    "start": "Inicio"
   },
   "Library": {
     "title": "Biblioteca",
@@ -138,7 +139,12 @@
       "3": "Hasta 3.ª posición",
       "5": "Hasta 5.ª posición"
     },
-    "shortcuts": "Atajos: Espacio muestra la respuesta; 1–4 califican."
+    "shortcuts": "Atajos: Espacio muestra la respuesta; 1–4 califican.",
+    "answer": "Respuesta",
+    "deck": "Mazo",
+    "progress": "Progreso",
+    "hidden": "Pensá qué nota es y dónde se toca; después mostrá la respuesta.",
+    "offline": "No se pudo cargar tu progreso guardado: esta sesión empieza de cero y puede que no se guarde."
   },
   "Reference": {
     "title": "Diapasón",
@@ -212,7 +218,8 @@
       "saving": "Guardando…",
       "saved": "Guardado",
       "error": "No se pudo guardar"
-    }
+    },
+    "marginToggle": "Mostrar u ocultar las notas al margen"
   },
   "Practice": {
     "modes": "Modo de la repisa",
@@ -253,7 +260,8 @@
     "keys": {
       "summary": "{percent} % de aciertos · {total, plural, one {# nota} other {# notas}} · {wrong, plural, one {# tecla errada} other {# teclas erradas}}",
       "legend": "Azul: a tiempo. Naranja con ‹ o ›: antes o después de tiempo. Rojo: no la tocaste. ✕: una tecla que no está en la partitura."
-    }
+    },
+    "loopIdle": "Tocá un compás"
   },
   "Volume": {
     "title": "Volumen general",
@@ -339,7 +347,9 @@
     "fingerboardHint": "Pasá por una nota para ver dónde se toca; las respuestas quedan marcadas y, al reproducir, se ilumina la que suena.",
     "choosePiece": "Elegir obra",
     "changePiece": "Cambiar de obra",
-    "choosePieceHint": "Los temas famosos son cortos y buenos para empezar; las obras del catálogo y las tuyas tienen más variedad."
+    "choosePieceHint": "Los temas famosos son cortos y buenos para empezar; las obras del catálogo y las tuyas tienen más variedad.",
+    "fingerboardTitle": "Diapasón",
+    "session": "Esta sesión"
   },
   "Tools": {
     "title": "Herramientas",
@@ -373,7 +383,8 @@
     "quick": "Drone y metrónomo",
     "quickSounding": "Drone y metrónomo (sonando)",
     "quickLoading": "Cargando…",
-    "allTools": "Afinador, cuerdas al aire y más en Herramientas"
+    "allTools": "Afinador, cuerdas al aire y más en Herramientas",
+    "howTo": "Cómo se usa"
   },
   "Piano": {
     "title": "Piano",
@@ -462,7 +473,9 @@
       "next": "tocá la tecla marcada con el dedo {finger}",
       "wrong": "esa era {played}; la tecla marcada va con el dedo {finger}",
       "done": "{count, plural, =0 {Completo, sin errores.} one {Completo, con un error.} other {Completo, con # errores.}}"
-    }
+    },
+    "summary": "Para empezar de cero. Tocá cualquier tecla, en la pantalla o en un teclado MIDI, para oírla y verla en el pentagrama.",
+    "staff": "En el pentagrama"
   },
   "Fingers": {
     "title": "Del papel al dedo",
@@ -495,7 +508,11 @@
       "accuracy": "Aciertos",
       "streak": "Racha",
       "best": "Mejor racha"
-    }
+    },
+    "lead": "Aparece una nota con su armadura: tocá en el diapasón el lugar donde la pondrías.",
+    "howTo": "Cómo se usa",
+    "boardTitle": "Diapasón",
+    "results": "Resultados"
   },
   "HandShape": {
     "title": "La armadura cambia la forma de la mano",
@@ -511,7 +528,8 @@
     "noPair": "ninguno",
     "playScale": "Escuchar la escala",
     "stop": "Parar",
-    "how": "La barra marca los dedos que van pegados, a un semitono. Los puntos resaltados son la escala de una octava; el 4º dedo da la misma nota que la cuerda al aire siguiente, así que sirve para comprobar la afinación."
+    "how": "La barra marca los dedos que van pegados, a un semitono. Los puntos resaltados son la escala de una octava; el 4º dedo da la misma nota que la cuerda al aire siguiente, así que sirve para comprobar la afinación.",
+    "help": "Cómo se lee"
   },
   "Progress": {
     "title": "Progreso",
@@ -538,7 +556,10 @@
     "diary": {
       "title": "Diario",
       "description": "Cuenta el tiempo en que la partitura está sonando o el micrófono está escuchando, no el tiempo con la página abierta. Las pruebas de menos de 15 segundos no se anotan.",
-      "empty": "Todavía no hay sesiones. Abrí una partitura, pasá a Practicar y dale a reproducir: aparece acá sola."
+      "empty": "Todavía no hay sesiones. Abrí una partitura, pasá a Practicar y dale a reproducir: aparece acá sola.",
+      "recent": "Sesiones recientes",
+      "sessions": "{count, plural, one {# sesión} other {# sesiones}}",
+      "openLibrary": "Ir a la biblioteca"
     },
     "recordings": {
       "title": "Grabaciones",
@@ -549,9 +570,16 @@
       "todo": "Qué trabajar",
       "add": "Agregar",
       "empty": "Todavía no hay grabaciones anotadas.",
-      "remove": "Quitar la grabación de {piece}"
+      "remove": "Quitar la grabación de {piece}",
+      "count": "{count, plural, one {# grabación} other {# grabaciones}}"
     },
-    "accurate": "{percent} % de aciertos"
+    "accurate": "{percent} % de aciertos",
+    "short": "Cuánto practicaste, cómo viene el plan y qué dicen tus grabaciones.",
+    "howItCounts": "Cómo se cuenta",
+    "howToUse": "Cómo se usa",
+    "retry": "Reintentar",
+    "unavailableTitle": "El diario no está disponible",
+    "unavailableHint": "Tus sesiones, los hitos del plan y las grabaciones se guardan en el almacenamiento de la app, que ahora no responde. No se perdió nada: cuando vuelva, aparece todo acá. Mientras tanto, la rutina diaria sigue a mano."
   },
   "Plan": {
     "title": "Plan de 3 meses",
@@ -629,7 +657,8 @@
         "violin": "Sumá 5 minutos de lectura por día. Corto y todos los días le gana a largo y de vez en cuando.",
         "piano": "Elegí un solo método (Alfred's Adult All-in-One o Faber Adult Piano Adventures) y seguilo en orden."
       }
-    }
+    },
+    "stageDone": "{done} de {total}"
   },
   "Tuner": {
     "title": "Afinador",
@@ -653,7 +682,8 @@
     "loosen": "{string} está {cents} cents alta: aflojá la cuerda.",
     "farBelow": "Muy por debajo de {string}: tensá la cuerda.",
     "farAbove": "Muy por encima de {string}: aflojá la cuerda.",
-    "how": "Afiná primero el La y después Re, Sol y Mi. Tocá la cuerda al aire con arco lento y mirá la aguja: si queda a la izquierda la nota está baja y hay que tensar; a la derecha está alta y hay que aflojar. Cerca del centro usá los microafinadores del cordal y llegá siempre a la nota desde abajo. Apagá el bordón y las cuerdas de referencia mientras afinás, porque el micrófono también los escucha."
+    "how": "Afiná primero el La y después Re, Sol y Mi. Tocá la cuerda al aire con arco lento y mirá la aguja: si queda a la izquierda la nota está baja y hay que tensar; a la derecha está alta y hay que aflojar. Cerca del centro usá los microafinadores del cordal y llegá siempre a la nota desde abajo. Apagá el bordón y las cuerdas de referencia mientras afinás, porque el micrófono también los escucha.",
+    "howTo": "Cómo se usa"
   },
   "Rhythm": {
     "title": "Ritmo",
@@ -825,7 +855,8 @@
         "title": "D.C. al Fine",
         "text": "Da capo: cuando llegás a «D.C. al Fine» volvés al principio y tocás hasta donde dice «Fine». Ahí termina la pieza, aunque la página siga."
       }
-    }
+    },
+    "jump": "Ir a un grupo de signos"
   },
   "Intervals": {
     "title": "Los intervalos son formas de la mano",
@@ -864,7 +895,8 @@
       "octave": "De línea a espacio (o al revés), con tres líneas en el medio. La nota se llama igual."
     },
     "listen": "Escuchar",
-    "stop": "Parar"
+    "stop": "Parar",
+    "help": "Cómo se usa"
   },
   "Takes": {
     "record": "Grabate",
@@ -1020,7 +1052,10 @@
       "accuracy": "Aciertos",
       "streak": "Racha",
       "best": "Mejor racha"
-    }
+    },
+    "summary": "Aparece una nota en el pentagrama: tocá su tecla, en la pantalla o en un teclado MIDI.",
+    "rules": "No hay nombres de por medio y la octava cuenta: tiene que ser ese Do, no cualquier Do. En el teclado de la pantalla solo los Do tienen nombre, para ubicar la octava.",
+    "howTo": "Cómo se usa"
   },
   "PianoPieces": {
     "title": "Piezas para piano",
@@ -1038,5 +1073,70 @@
     "notPractised": "sin practicar",
     "otherComposers": "Otros compositores",
     "traditionalNote": "Canciones populares sin autor conocido, transmitidas de oído. Son un buen comienzo para leer: melodías cortas, que ya tenés en la cabeza."
+  },
+  "Home": {
+    "title": "Inicio",
+    "description": "Lo que practicaste, por dónde seguir y adónde ir.",
+    "loading": "Cargando…",
+    "counts": {
+      "works": "obras",
+      "composers": "compositores",
+      "scales": "escalas",
+      "piano": "de piano"
+    },
+    "week": "Últimos 7 días",
+    "days": "Días practicados",
+    "streak": "Racha",
+    "minutes": "{count} min",
+    "daysOfSeven": "{count} de 7",
+    "streakDays": "{count, plural, one {# día} other {# días}}",
+    "continue": "Seguí donde dejaste",
+    "continueEmpty": "Todavía no hay práctica anotada. Abrí una partitura, pasá a Practicar y dale a reproducir: aparece acá sola.",
+    "openLibrary": "Abrir la biblioteca",
+    "pieceOfDay": "La obra de hoy",
+    "pieceOfDayHint": "Una distinta cada día, para leer a primera vista: despacio, sin parar, con el metrónomo.",
+    "plan": "Plan",
+    "openProgress": "Ver el plan y el diario",
+    "shortcuts": "Secciones",
+    "go": {
+      "library": {
+        "title": "Biblioteca",
+        "what": "Obras por compositor"
+      },
+      "flashcards": {
+        "title": "Lectura",
+        "what": "Tarjetas con repaso espaciado"
+      },
+      "names": {
+        "title": "Nombrar notas",
+        "what": "Sobre partituras reales"
+      },
+      "fingers": {
+        "title": "Del papel al dedo",
+        "what": "Nota en el pentagrama, dedo en el diapasón"
+      },
+      "rhythm": {
+        "title": "Ritmo",
+        "what": "Figuras y cómo contarlas"
+      },
+      "reference": {
+        "title": "Diapasón",
+        "what": "Posiciones, armaduras e intervalos"
+      },
+      "piano": {
+        "title": "Piano",
+        "what": "Teclado, lectura y piezas"
+      },
+      "tools": {
+        "title": "Herramientas",
+        "what": "Drone, metrónomo y afinador"
+      }
+    },
+    "practise": "Practicar",
+    "another": "Otra obra",
+    "openPiece": "Abrir {title}",
+    "portraitOf": "Retrato de {name}",
+    "weekTitle": "Tu semana",
+    "libraryCount": "{works} obras de {composers} compositores"
   }
 }

@@ -63,7 +63,7 @@ export default async function ComposerPage({ params }: Props) {
 
   return (
     <div className="mx-auto flex w-full max-w-[1760px] flex-col gap-6 px-4 py-6 sm:px-8">
-      <Link href="/" className="flex items-center gap-2 self-start text-sm text-muted-foreground hover:text-foreground">
+      <Link href="/library" className="flex items-center gap-2 self-start text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden="true" />
         {tl("title")}
       </Link>

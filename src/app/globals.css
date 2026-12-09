@@ -1,6 +1,6 @@
 /* Violin Studio — "Atril" identity.
- * Editorial, paper-first. One accent (annotation indigo), warm-tinted neutrals,
- * a single warning hue for intonation. Colours in OKLCH; light + dark share hues
+ * Editorial, paper-first. One working accent (annotation indigo), warm-tinted neutrals,
+ * a single warning hue for intonation, and a quiet hue per area of the app (--section). Colours in OKLCH; light + dark share hues
  * and only move lightness/chroma.
  */
 @import "tailwindcss";
@@ -43,6 +43,8 @@
   --color-annotation-soft: var(--annotation-soft);
   --color-warn: var(--warn);
   --color-highlight: var(--highlight);
+  --color-section: var(--section);
+  --color-section-soft: var(--section-soft);
 
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
@@ -209,4 +211,31 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* A hue per area of the app. Same lightness and chroma everywhere: only the hue turns. */
+:root {
+  --section-l: 52%;
+  --section-c: 0.13;
+  --section-h: 268;
+  --section: oklch(var(--section-l) var(--section-c) var(--section-h));
+  --section-soft: oklch(var(--section-l) var(--section-c) var(--section-h) / 0.1);
+}
+.dark {
+  --section-l: 76%;
+  --section-c: 0.11;
+  --section-soft: oklch(var(--section-l) var(--section-c) var(--section-h) / 0.14);
+}
+[data-section="home"] { --section-h: 268; }
+[data-section="library"] { --section-h: 268; }
+[data-section="reading"] { --section-h: 195; }
+[data-section="theory"] { --section-h: 160; }
+[data-section="reference"] { --section-h: 75; }
+[data-section="piano"] { --section-h: 350; }
+[data-section="tools"] { --section-h: 130; }
+[data-section="progress"] { --section-h: 45; }
+/* Custom properties resolve where they are declared, so the colour is rebuilt wherever the hue changes. */
+[data-section] {
+  --section: oklch(var(--section-l) var(--section-c) var(--section-h));
+  --section-soft: oklch(var(--section-l) var(--section-c) var(--section-h) / 0.12);
 }

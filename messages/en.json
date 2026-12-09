@@ -16,7 +16,8 @@
     "theory": "Theory",
     "tools": "Tools",
     "piano": "Piano",
-    "progress": "Progress"
+    "progress": "Progress",
+    "start": "Home"
   },
   "Library": {
     "title": "Library",
@@ -138,7 +139,12 @@
       "3": "Up to 3rd position",
       "5": "Up to 5th position"
     },
-    "shortcuts": "Shortcuts: Space shows the answer; 1–4 grade it."
+    "shortcuts": "Shortcuts: Space shows the answer; 1–4 grade it.",
+    "answer": "Answer",
+    "deck": "Deck",
+    "progress": "Progress",
+    "hidden": "Think of the note and where it’s played, then show the answer.",
+    "offline": "Your saved progress couldn’t be loaded: this session starts from scratch and may not be saved."
   },
   "Reference": {
     "title": "Fingerboard",
@@ -212,7 +218,8 @@
       "saving": "Saving…",
       "saved": "Saved",
       "error": "Couldn’t save"
-    }
+    },
+    "marginToggle": "Show or hide the margin notes"
   },
   "Practice": {
     "modes": "Ledge mode",
@@ -253,7 +260,8 @@
     "keys": {
       "summary": "{percent}% correct · {total, plural, one {# note} other {# notes}} · {wrong, plural, one {# wrong key} other {# wrong keys}}",
       "legend": "Blue: on time. Orange with ‹ or ›: early or late. Red: missed. ✕: a key that is not in the score."
-    }
+    },
+    "loopIdle": "Tap a bar"
   },
   "Volume": {
     "title": "Master volume",
@@ -339,7 +347,9 @@
     "fingerboardHint": "Hover a note to see where it’s played; answers stay marked, and during playback the sounding note lights up.",
     "choosePiece": "Choose a piece",
     "changePiece": "Change piece",
-    "choosePieceHint": "Famous themes are short and a good start; catalog works and your own scores have more variety."
+    "choosePieceHint": "Famous themes are short and a good start; catalog works and your own scores have more variety.",
+    "fingerboardTitle": "Fingerboard",
+    "session": "This session"
   },
   "Tools": {
     "title": "Tools",
@@ -373,7 +383,8 @@
     "quick": "Drone and metronome",
     "quickSounding": "Drone and metronome (sounding)",
     "quickLoading": "Loading…",
-    "allTools": "Tuner, open strings and more in Tools"
+    "allTools": "Tuner, open strings and more in Tools",
+    "howTo": "How to use"
   },
   "Piano": {
     "title": "Piano",
@@ -462,7 +473,9 @@
       "next": "play the marked key with finger {finger}",
       "wrong": "that was {played}; the marked key takes finger {finger}",
       "done": "{count, plural, =0 {Complete, no mistakes.} one {Complete, with one mistake.} other {Complete, with # mistakes.}}"
-    }
+    },
+    "summary": "Starting from zero. Play any key, on screen or on a MIDI keyboard, to hear it and see it on the staff.",
+    "staff": "On the staff"
   },
   "Fingers": {
     "title": "From page to finger",
@@ -495,7 +508,11 @@
       "accuracy": "Correct",
       "streak": "Streak",
       "best": "Best streak"
-    }
+    },
+    "lead": "A note appears under its key signature: tap the place on the fingerboard where you would play it.",
+    "howTo": "How to use",
+    "boardTitle": "Fingerboard",
+    "results": "Results"
   },
   "HandShape": {
     "title": "The key signature shapes the hand",
@@ -511,7 +528,8 @@
     "noPair": "none",
     "playScale": "Play the scale",
     "stop": "Stop",
-    "how": "The bar marks fingers that sit together, a half step apart. The highlighted dots are the one-octave scale; the 4th finger gives the same note as the next open string, so use it to check your tuning."
+    "how": "The bar marks fingers that sit together, a half step apart. The highlighted dots are the one-octave scale; the 4th finger gives the same note as the next open string, so use it to check your tuning.",
+    "help": "How to read it"
   },
   "Progress": {
     "title": "Progress",
@@ -538,7 +556,10 @@
     "diary": {
       "title": "Journal",
       "description": "It counts the time the score is playing or the microphone is listening, not the time the page is open. Tries shorter than 15 seconds are not logged.",
-      "empty": "No sessions yet. Open a score, switch to Practise and press play: it shows up here by itself."
+      "empty": "No sessions yet. Open a score, switch to Practise and press play: it shows up here by itself.",
+      "recent": "Recent sessions",
+      "sessions": "{count, plural, one {# session} other {# sessions}}",
+      "openLibrary": "Go to the library"
     },
     "recordings": {
       "title": "Recordings",
@@ -549,9 +570,16 @@
       "todo": "What to work on",
       "add": "Add",
       "empty": "No recordings noted yet.",
-      "remove": "Remove the recording of {piece}"
+      "remove": "Remove the recording of {piece}",
+      "count": "{count, plural, one {# recording} other {# recordings}}"
     },
-    "accurate": "{percent}% accurate"
+    "accurate": "{percent}% accurate",
+    "short": "How much you practised, how the plan is going and what your recordings say.",
+    "howItCounts": "How it is counted",
+    "howToUse": "How to use",
+    "retry": "Try again",
+    "unavailableTitle": "The journal is not available",
+    "unavailableHint": "Your sessions, the plan milestones and the recordings are kept in the app's storage, which is not answering right now. Nothing was lost: when it is back, everything shows up here. Meanwhile, the daily routine is still at hand."
   },
   "Plan": {
     "title": "Three-month plan",
@@ -629,7 +657,8 @@
         "violin": "Add 5 minutes of reading drills a day. Short and daily beats long and occasional.",
         "piano": "Pick a single method (Alfred's Adult All-in-One or Faber Adult Piano Adventures) and follow it in order."
       }
-    }
+    },
+    "stageDone": "{done} of {total}"
   },
   "Tuner": {
     "title": "Tuner",
@@ -653,7 +682,8 @@
     "loosen": "{string} is {cents} cents sharp: loosen the string.",
     "farBelow": "Well below {string}: tighten the string.",
     "farAbove": "Well above {string}: loosen the string.",
-    "how": "Tune the A first, then D, G and E. Play the open string with a slow bow and watch the needle: left of centre the note is flat and the string needs tightening; right of centre it is sharp and needs loosening. Near the centre use the fine tuners on the tailpiece, and always come up to the note from below. Turn off the drone and the reference strings while you tune, because the microphone hears them too."
+    "how": "Tune the A first, then D, G and E. Play the open string with a slow bow and watch the needle: left of centre the note is flat and the string needs tightening; right of centre it is sharp and needs loosening. Near the centre use the fine tuners on the tailpiece, and always come up to the note from below. Turn off the drone and the reference strings while you tune, because the microphone hears them too.",
+    "howTo": "How to use"
   },
   "Rhythm": {
     "title": "Rhythm",
@@ -825,7 +855,8 @@
         "title": "D.C. al Fine",
         "text": "Da capo: when you reach “D.C. al Fine”, go back to the beginning and play up to the word “Fine”. The piece ends there, even though the page goes on."
       }
-    }
+    },
+    "jump": "Jump to a group of signs"
   },
   "Intervals": {
     "title": "Intervals are hand shapes",
@@ -864,7 +895,8 @@
       "octave": "From a line to a space (or the reverse), with three lines in between. The note has the same name."
     },
     "listen": "Listen",
-    "stop": "Stop"
+    "stop": "Stop",
+    "help": "How to use"
   },
   "Takes": {
     "record": "Record",
@@ -1020,7 +1052,10 @@
       "accuracy": "Correct",
       "streak": "Streak",
       "best": "Best streak"
-    }
+    },
+    "summary": "A note appears on the staff: play its key, on screen or on a MIDI keyboard.",
+    "rules": "No names involved, and the octave counts: it has to be that C, not any C. On the on-screen keyboard only the Cs are named, to find the octave.",
+    "howTo": "How to use"
   },
   "PianoPieces": {
     "title": "Piano pieces",
@@ -1038,5 +1073,70 @@
     "notPractised": "not practised yet",
     "otherComposers": "Other composers",
     "traditionalNote": "Folk songs with no known author, handed down by ear. They are a good place to start reading: short tunes you already have in your head."
+  },
+  "Home": {
+    "title": "Home",
+    "description": "What you practised, where to pick up and where to go.",
+    "loading": "Loading…",
+    "counts": {
+      "works": "works",
+      "composers": "composers",
+      "scales": "scales",
+      "piano": "for piano"
+    },
+    "week": "Last 7 days",
+    "days": "Days practised",
+    "streak": "Streak",
+    "minutes": "{count} min",
+    "daysOfSeven": "{count} of 7",
+    "streakDays": "{count, plural, one {# day} other {# days}}",
+    "continue": "Pick up where you left off",
+    "continueEmpty": "No practice logged yet. Open a score, switch to Practise and press play: it shows up here by itself.",
+    "openLibrary": "Open the library",
+    "pieceOfDay": "Today's piece",
+    "pieceOfDayHint": "A different one each day, to read at sight: slowly, without stopping, with the metronome.",
+    "plan": "Plan",
+    "openProgress": "See the plan and the journal",
+    "shortcuts": "Sections",
+    "go": {
+      "library": {
+        "title": "Library",
+        "what": "Works by composer"
+      },
+      "flashcards": {
+        "title": "Reading",
+        "what": "Cards with spaced repetition"
+      },
+      "names": {
+        "title": "Name the notes",
+        "what": "Over real scores"
+      },
+      "fingers": {
+        "title": "From page to finger",
+        "what": "Note on the staff, finger on the board"
+      },
+      "rhythm": {
+        "title": "Rhythm",
+        "what": "Note values and how to count them"
+      },
+      "reference": {
+        "title": "Fingerboard",
+        "what": "Positions, key signatures and intervals"
+      },
+      "piano": {
+        "title": "Piano",
+        "what": "Keyboard, reading and pieces"
+      },
+      "tools": {
+        "title": "Tools",
+        "what": "Drone, metronome and tuner"
+      }
+    },
+    "practise": "Practise",
+    "another": "Another piece",
+    "openPiece": "Open {title}",
+    "portraitOf": "Portrait of {name}",
+    "weekTitle": "Your week",
+    "libraryCount": "{works} works by {composers} composers"
   }
 }
