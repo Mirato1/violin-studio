@@ -1,16 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Play, Square } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Play, RotateCcw, Square } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useNotation } from "@/contexts/NotationContext";
 import { toNotation } from "@/lib/notation";
 import { spell } from "@/lib/violin/spelling";
-import { playPiano } from "@/lib/audio/piano";
+import { pianoAttack, pianoRelease, playPiano } from "@/lib/audio/piano";
 import { pianoNotesXml } from "@/lib/score/pianoNote";
 import { CHORD_KEYS, DEGREES, EXERCISES, type Hand, type PianoExercise } from "@/lib/piano/exercises";
 import { ScoreViewer } from "@/components/score/ScoreViewer";
-import { Keyboard } from "@/components/piano/Keyboard";
+import { useMidiInput } from "@/hooks/useMidiInput";
+import { Keyboard, type KeyTone } from "@/components/piano/Keyboard";
+import { MidiConnect } from "@/components/piano/MidiConnect";
+import { PianoTabs } from "@/components/piano/PianoTabs";
 import { cn } from "@/lib/utils";
 
 const STEP_MS = 520;
@@ -25,17 +28,29 @@ const segment = (on: boolean) =>
 interface Shown {
   notes: number[];
   flats: boolean;
+  /** Keys held down on the MIDI keyboard right now. */
+  held: number[];
 }
+
+/** Playing an exercise yourself: the next note expected, the last wrong key and the count of slips. */
+interface Follow {
+  index: number;
+  wrong: number | null;
+  mistakes: number;
+}
+
+const FOLLOW_START: Follow = { index: 0, wrong: null, mistakes: 0 };
 
 export default function PianoPage() {
   const t = useTranslations("Piano");
   const { notation } = useNotation();
   const [exerciseId, setExerciseId] = useState<PianoExercise["id"]>("five");
   const [hand, setHand] = useState<Hand>("right");
-  const [shown, setShown] = useState<Shown>({ notes: [60], flats: false });
+  const [shown, setShown] = useState<Shown>({ notes: [60], flats: false, held: [] });
   /** Fingers of a chord being shown; otherwise the exercise's fingers are on the keys. */
   const [chordFingers, setChordFingers] = useState<Record<number, number> | null>(null);
   const [step, setStep] = useState<number | null>(null);
+  const [follow, setFollow] = useState<Follow | null>(null);
   const timer = useRef<number | null>(null);
 
   const exercise = EXERCISES.find((e) => e.id === exerciseId) ?? EXERCISES[0];
@@ -63,6 +78,7 @@ export default function PianoPage() {
   const playExercise = () => {
     stopPlayback();
     setChordFingers(null);
+    setFollow(null);
     const run = (i: number) => {
       if (i >= part.notes.length) {
         setStep(null);
@@ -70,22 +86,47 @@ export default function PianoPage() {
         return;
       }
       setStep(i);
-      setShown({ notes: [part.notes[i]], flats: exercise.flats });
+      setShown((s) => ({ ...s, notes: [part.notes[i]], flats: exercise.flats }));
       void playPiano([part.notes[i]], 0.9).catch(() => {});
       timer.current = window.setTimeout(() => run(i + 1), STEP_MS);
     };
     run(0);
   };
 
+  /** In follow-along, the right key moves on to the next note; any other is marked and waits. */
+  const check = (midi: number) =>
+    setFollow((f) => {
+      if (!f || f.index >= part.notes.length) return f;
+      return midi === part.notes[f.index] ? { ...f, index: f.index + 1, wrong: null } : { ...f, wrong: midi, mistakes: f.mistakes + 1 };
+    });
+
   const press = (midi: number) => {
     stopPlayback();
-    setShown({ notes: [midi], flats: exercise.flats });
+    setShown((s) => ({ ...s, notes: [midi], flats: exercise.flats }));
     void playPiano([midi]).catch(() => {});
+    check(midi);
   };
+
+  const midi = useMidiInput((event) => {
+    if (event.type === "off") {
+      pianoRelease(event.midi);
+      setShown((s) => ({ ...s, held: s.held.filter((m) => m !== event.midi) }));
+      return;
+    }
+    stopPlayback();
+    pianoAttack(event.midi, event.velocity);
+    // Keys held together show as a chord; the staff keeps the last one after they are let go.
+    setShown((s) => {
+      const held = s.held.includes(event.midi) ? s.held : [...s.held, event.midi];
+      return { notes: [...held].sort((a, b) => a - b), flats: exercise.flats, held };
+    });
+    check(event.midi);
+  });
 
   const playChord = (notes: number[], flats: boolean) => {
     stopPlayback();
-    setShown({ notes, flats });
+    setFollow(null);
+    setShown((s) => ({ ...s, notes, flats }));
     setChordFingers(Object.fromEntries(notes.map((m, i) => [m, CHORD_FINGERS[i]])));
     void playPiano(notes, 1.8).catch(() => {});
   };
@@ -93,25 +134,50 @@ export default function PianoPage() {
   const chooseExercise = (id: PianoExercise["id"]) => {
     stopPlayback();
     setChordFingers(null);
+    setFollow((f) => f && FOLLOW_START);
     setExerciseId(id);
   };
 
-  const xml = useMemo(() => pianoNotesXml(shown.notes, shown.flats), [shown]);
+  const chooseHand = (h: Hand) => {
+    stopPlayback();
+    setChordFingers(null);
+    setFollow((f) => f && FOLLOW_START);
+    setHand(h);
+  };
+
+  const startFollow = () => {
+    stopPlayback();
+    setChordFingers(null);
+    setFollow(FOLLOW_START);
+  };
+
+  const followDone = follow != null && follow.index >= part.notes.length;
+  const expected = follow && !followDone ? part.notes[follow.index] : null;
+  const tones: Record<number, KeyTone> = {};
+  if (follow?.wrong != null) tones[follow.wrong] = "wrong";
+  if (expected != null) tones[expected] = "target";
+  const followFingers: Record<number, number> = expected != null && follow ? { [expected]: part.fingers[follow.index] } : {};
+
+  const xml = pianoNotesXml(shown.notes, shown.flats);
   const single = shown.notes.length === 1 ? shown.notes[0] : null;
   const otherName = single != null && spell(single, false).accidental ? name(single, !shown.flats, true) : null;
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 py-10 sm:px-8">
-      <div className="max-w-2xl">
-        <h1 className="font-serif text-5xl tracking-tight">{t("title")}</h1>
-        <p className="mt-3 leading-relaxed text-muted-foreground">{t("description")}</p>
+      <div className="flex flex-col gap-6">
+        <div className="max-w-2xl">
+          <h1 className="font-serif text-5xl tracking-tight">{t("title")}</h1>
+          <p className="mt-3 leading-relaxed text-muted-foreground">{t("description")}</p>
+        </div>
+        <PianoTabs />
       </div>
 
       <section aria-labelledby="piano-keyboard" className="flex flex-col gap-5">
         <h2 id="piano-keyboard" className="sr-only">{t("keyboard")}</h2>
         <Keyboard
           active={step != null ? [part.notes[step]] : shown.notes}
-          fingers={chordFingers ?? exerciseFingers}
+          tones={tones}
+          fingers={follow ? followFingers : (chordFingers ?? exerciseFingers)}
           onPress={press}
           keyLabel={(midi) => name(midi, false, midi % 12 === 0)}
           describe={(midi) => name(midi, exercise.flats, true)}
@@ -128,13 +194,15 @@ export default function PianoPage() {
             </span>
             <span className="text-sm text-muted-foreground">
               {single == null
-                ? t("chordFingers")
+                ? chordFingers && t("chordFingers")
                 : [otherName ? t("alsoCalled", { name: otherName }) : null, single === 60 ? t("middleC") : null, t(single >= 60 ? "trebleClef" : "bassClef")]
                     .filter(Boolean)
                     .join(" · ")}
             </span>
           </div>
         </div>
+
+        <MidiConnect midi={midi} />
       </section>
 
       <section aria-labelledby="piano-exercises" className="flex flex-col gap-4 border-t pt-6">
@@ -154,11 +222,7 @@ export default function PianoPage() {
                 type="button"
                 role="radio"
                 aria-checked={hand === h}
-                onClick={() => {
-                  stopPlayback();
-                  setChordFingers(null);
-                  setHand(h);
-                }}
+                onClick={() => chooseHand(h)}
                 className={segment(hand === h)}
               >
                 {t(`hands.${h}`)}
@@ -173,15 +237,51 @@ export default function PianoPage() {
             {step != null ? <Square className="size-4" aria-hidden="true" /> : <Play className="size-4" fill="currentColor" aria-hidden="true" />}
             {step != null ? t("stop") : t("play")}
           </button>
+          <button
+            type="button"
+            aria-pressed={follow != null}
+            onClick={follow ? () => setFollow(null) : startFollow}
+            className={cn("min-h-11 rounded-full border px-5 text-sm transition-colors", follow ? "border-annotation text-annotation" : "hover:bg-accent")}
+          >
+            {follow ? t("follow.exit") : t("follow.start")}
+          </button>
         </div>
         <p className="font-mono text-sm">
-          {part.notes.map((midi, i) => (
-            <span key={i} className={cn("mr-3 inline-block", step === i && "text-annotation")}>
-              {name(midi, exercise.flats)}
+          {part.notes.map((note, i) => (
+            <span
+              key={i}
+              aria-current={follow && !followDone && follow.index === i ? "step" : undefined}
+              className={cn(
+                "mr-3 inline-block",
+                (step === i || (follow && !followDone && follow.index === i)) && "text-annotation underline underline-offset-4",
+                follow && i < follow.index && "text-muted-foreground"
+              )}
+            >
+              {name(note, exercise.flats)}
               <sub className="ml-0.5 text-muted-foreground">{part.fingers[i]}</sub>
             </span>
           ))}
         </p>
+        {follow && (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+            <p role="status" className={cn("leading-relaxed", follow.wrong != null && !followDone && "text-destructive")}>
+              {followDone
+                ? t("follow.done", { count: follow.mistakes })
+                : [
+                    t("follow.progress", { done: follow.index, total: part.notes.length }),
+                    follow.wrong != null
+                      ? t("follow.wrong", { played: name(follow.wrong, exercise.flats, true), finger: part.fingers[follow.index] })
+                      : t("follow.next", { finger: part.fingers[follow.index] }),
+                  ].join(" · ")}
+            </p>
+            {followDone && (
+              <button type="button" onClick={startFollow} className="flex min-h-11 items-center gap-2 rounded-full border px-4 transition-colors hover:bg-accent">
+                <RotateCcw className="size-4" aria-hidden="true" />
+                {t("follow.again")}
+              </button>
+            )}
+          </div>
+        )}
         <p className="max-w-2xl text-sm leading-relaxed">
           {t("fingersHint")} {t(`exerciseHint.${exercise.id}`)}
         </p>

@@ -2,10 +2,10 @@ import { spell } from "@/lib/violin/spelling";
 
 /**
  * A one-bar MusicXML with one note or chord as a whole note, on the staff a pianist reads it from:
- * treble from middle C up (right hand), bass below it (left hand).
+ * treble from middle C up (right hand), bass below it (left hand). Pass `clef` to choose the staff.
  */
-export function pianoNotesXml(midis: number[], flats: boolean): string {
-  const bass = midis[0] < 60;
+export function pianoNotesXml(midis: number[], flats: boolean, clef?: "treble" | "bass"): string {
+  const bass = clef ? clef === "bass" : midis[0] < 60;
   const notes = midis
     .map((midi, i) => {
       const s = spell(midi, flats);
