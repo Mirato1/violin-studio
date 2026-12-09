@@ -7,13 +7,17 @@ import { useLocale, useTranslations } from "next-intl";
 import { LibraryList } from "@/components/library/LibraryList";
 import { ImportScoreButton } from "@/components/library/ImportScoreButton";
 import { useAnnotations } from "@/hooks/useAnnotations";
+import { useMidiInput } from "@/hooks/useMidiInput";
 import { usePractice, type LoopRange } from "@/hooks/usePractice";
 import { usePracticeLog } from "@/hooks/usePracticeLog";
 import { useNotation } from "@/contexts/NotationContext";
 import { toNotationFull } from "@/lib/notation";
+import { keySummary, type KeyVerdict } from "@/lib/practice/keys";
 import { buildTimeline, type Timeline, type TimelineNote } from "@/lib/practice/timeline";
+import type { MidiNoteEvent } from "@/lib/piano/midi";
 import type { TimeMapEntry } from "verovio";
 import type { AnnotationDoc, NoteMarks } from "@/lib/annotations/types";
+import { isRepertoire } from "@/lib/scores/composers";
 import type { LibraryItem, OpenScore } from "@/lib/scores/library";
 import {
   addSuggestedFingerings,
@@ -30,7 +34,7 @@ import { keyName } from "@/lib/score/keys";
 import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils";
 import { AnnotationTray, type Tool } from "./AnnotationTray";
-import { MidiThrough } from "./MidiThrough";
+import { MidiThrough, soundMidiNote } from "./MidiThrough";
 import { PracticeControls, type Guide } from "./PracticeControls";
 import { InkLayer } from "./InkLayer";
 import { MarginNotes } from "./MarginNotes";
@@ -50,6 +54,21 @@ const MAX_SCALE = 90;
 const SCALE_STEP = 5;
 const DEFAULT_SCALE = 55;
 const PIANO_FINGERS = [1, 2, 3, 4, 5];
+/** How a note played on the MIDI keyboard is painted on the score (see globals.css). */
+const KEY_CLASS: Record<KeyVerdict, string> = {
+  right: "is-key-right",
+  early: "is-key-off",
+  late: "is-key-off",
+  missed: "is-key-missed",
+};
+const KEY_CLASSES = [...new Set(Object.values(KEY_CLASS))];
+
+/** Notes tied from the previous one: they are held, so a keyboard player does not strike them again. */
+function tiedNotes(xml: string): Set<string> {
+  const doc = new DOMParser().parseFromString(xml, "application/xml");
+  const ids = Array.from(doc.querySelectorAll('part note[id] > tie[type="stop"]'), (tie) => tie.parentElement!.getAttribute("id")!);
+  return new Set(ids);
+}
 
 /**
  * How far the cursor and the loop highlight reach past the staff box, as fractions of its height.
@@ -217,8 +236,36 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
     const beatType = Number(current?.meta.time?.split("/")[1]);
     return beatType > 0 ? 4 / beatType : 1;
   }, [current]);
-  const practice = usePractice(timeline, beat, onFrame, score.instrument);
-  const { pause: pausePractice } = practice;
+  // The MIDI keyboard of a piano score: it sounds, and what it plays is checked against the score.
+  const keyDownRef = useRef<(midi: number) => void>(() => {});
+  const onMidiNote = useCallback((event: MidiNoteEvent) => {
+    soundMidiNote(event);
+    if (event.type === "on") keyDownRef.current(event.midi);
+  }, []);
+  const midi = useMidiInput(onMidiNote, piano);
+  const tied = useMemo(() => (current && piano ? tiedNotes(current.xml) : new Set<string>()), [current, piano]);
+  const practice = usePractice(timeline, beat, onFrame, score.instrument, {
+    enabled: piano && midi.status === "ready" && midi.inputs.length > 0,
+    tied,
+  });
+  const { pause: pausePractice, keyDown, keyResults } = practice;
+  useEffect(() => {
+    keyDownRef.current = keyDown;
+  }, [keyDown]);
+
+  // Paint each judged note; the engraving is redrawn on zoom and on every annotation, hence `layout`.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || !layout || !keyResults) return;
+    const painted: Element[] = [];
+    for (const [id, verdict] of Object.entries(keyResults.verdicts)) {
+      const note = container.querySelector(`[id="${id}"]`);
+      if (!note) continue;
+      note.classList.add(KEY_CLASS[verdict]);
+      painted.push(note);
+    }
+    return () => painted.forEach((note) => note.classList.remove(...KEY_CLASSES));
+  }, [keyResults, layout]);
 
   const measureIndex = useMemo(
     () => new Map((timeline?.measures ?? []).map((m, i) => [m.id, i])),
@@ -236,7 +283,10 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
   const accuracy = intonationEntries.length
     ? { inTune: intonationEntries.filter(([, c]) => Math.abs(c) <= IN_TUNE_CENTS).length, total: intonationEntries.length }
     : null;
-  usePracticeLog({ scoreId: score.id, title: score.title, active: practice.playing || practice.listening, bpm: practice.bpm, accuracy });
+  const keys = keyResults ? keySummary(keyResults) : null;
+  // A piano session goes in the journal the same way: notes judged, and how many were right on time.
+  const logged = keys && keys.total > 0 ? { inTune: keys.right, total: keys.total } : accuracy;
+  usePracticeLog({ scoreId: score.id, title: score.title, active: practice.playing || practice.listening, bpm: practice.bpm, accuracy: logged });
 
   // Undo / redo / escape, unless the user is typing.
   useEffect(() => {
@@ -337,15 +387,18 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
       {libraryOpen && (
         <aside
           aria-label={tl("title")}
-          className="hidden w-[272px] shrink-0 flex-col gap-4 border-r px-5 py-6 lg:flex"
+          // The list scrolls inside its own column, so a long library never makes the score page taller.
+          className="hidden w-[272px] shrink-0 flex-col gap-3 border-r px-5 py-5 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:self-start lg:overflow-x-hidden lg:overflow-y-auto"
         >
-          <div className="flex items-baseline justify-between">
+          <div className="flex items-center gap-3">
             <h2 className="font-serif text-[26px] leading-none">{tl("title")}</h2>
             <span className="font-mono text-xs text-muted-foreground">
-              {tl("count", { count: library.length })}
+              {tl("count", { count: library.filter(isRepertoire).length })}
+            </span>
+            <span className="ml-auto">
+              <ImportScoreButton compact />
             </span>
           </div>
-          <ImportScoreButton />
           <LibraryList items={library} activeId={score.id} initialFilter={piano ? "piano" : "all"} compact />
         </aside>
       )}
@@ -431,7 +484,7 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
 
           <ScoreScan xml={current?.xml ?? null} instrument={score.instrument} onTempo={practice.setBpm} />
 
-          {piano && <MidiThrough />}
+          {piano && <MidiThrough midi={midi} />}
 
           {score.origin === "upload" && (
             <div className="ml-auto flex items-center gap-2 text-sm">
@@ -538,6 +591,38 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
                             </span>
                           );
                         })}
+                        {keyResults &&
+                          Object.entries(keyResults.verdicts).map(([noteId, verdict]) => {
+                            if (verdict !== "early" && verdict !== "late") return null;
+                            const box = layout.notes.get(noteId);
+                            if (!box) return null;
+                            return (
+                              <span
+                                key={noteId}
+                                aria-hidden="true"
+                                className="pointer-events-none absolute -translate-y-1/2 font-mono text-[13px] leading-none font-bold text-warn"
+                                style={verdict === "early" ? { left: box.x - 8, top: box.y + box.h / 2 } : { left: box.x + box.w + 1, top: box.y + box.h / 2 }}
+                              >
+                                {verdict === "early" ? "‹" : "›"}
+                              </span>
+                            );
+                          })}
+                        {keyResults &&
+                          Object.entries(keyResults.wrong).map(([noteId, count]) => {
+                            const box = layout.notes.get(noteId);
+                            const staff = box && layout.staves.get(layout.noteMeasure.get(noteId) ?? "");
+                            if (!box || !staff) return null;
+                            return (
+                              <span
+                                key={noteId}
+                                aria-hidden="true"
+                                className="pointer-events-none absolute -translate-x-1/2 font-mono text-[10px] whitespace-nowrap text-destructive"
+                                style={{ left: box.x + box.w / 2, top: staff.y + staff.h * (layout.grand ? 1.1 : 1.9) }}
+                              >
+                                {count > 1 ? `✕${count}` : "✕"}
+                              </span>
+                            );
+                          })}
                         <InkLayer
                           layout={layout}
                           strokes={doc.ink}
@@ -695,6 +780,7 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
               live={practice.live}
               noteName={(midi) => toNotationFull(midiName(midi), notation)}
               accuracy={accuracy}
+              keys={keys}
             >
               <Takes key={score.id} scoreId={score.id} bpm={practice.bpm} />
             </PracticeControls>

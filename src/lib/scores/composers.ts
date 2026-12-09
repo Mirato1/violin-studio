@@ -34,6 +34,9 @@ export function composerKey(composer: string): string {
   return initial ? `${surname}-${initial}` : surname;
 }
 
+/** Pieces to play: everything except generated scales and the piano method. This is what the library counts and groups. */
+export const isRepertoire = (item: { kind?: string; instrument?: string }) => !item.kind && item.instrument !== "piano";
+
 export interface ComposerGroup<T> {
   key: string;
   /** The name to show; empty for the traditional and unknown groups, which the UI names itself. */

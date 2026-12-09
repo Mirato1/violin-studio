@@ -2,19 +2,18 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronDown, Library, Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { composerKey, groupByComposer, TRADITIONAL, UNKNOWN } from "@/lib/scores/composers";
+import { composerKey, groupByComposer, isRepertoire, TRADITIONAL, UNKNOWN } from "@/lib/scores/composers";
 import type { LibraryItem } from "@/lib/scores/library";
-import { ComposerAvatar } from "./ComposerAvatar";
 import { cn } from "@/lib/utils";
+import { ComposerAvatar } from "./ComposerAvatar";
+import { Difficulty } from "./Difficulty";
 
 export type LibraryFilter = "all" | "catalog" | "scales" | "piano" | "upload";
 type Filter = LibraryFilter;
 
 const isPiano = (item: LibraryItem) => item.instrument === "piano";
-/** Pieces to play, as opposed to scales and the piano method: these are grouped by composer. */
-const isRepertoire = (item: LibraryItem) => !item.kind && !isPiano(item);
 
 const MATCHES: Record<Filter, (item: LibraryItem) => boolean> = {
   all: () => true,
@@ -25,6 +24,9 @@ const MATCHES: Record<Filter, (item: LibraryItem) => boolean> = {
   upload: (item) => item.source === "upload",
 };
 
+/** Columns that fill the width: composer blocks flow down each one, so a whole shelf is visible at once. */
+const SHELF = "columns-1 gap-x-10 sm:columns-2 xl:columns-3 2xl:columns-4";
+
 export function LibraryList({
   items,
   activeId,
@@ -33,6 +35,7 @@ export function LibraryList({
 }: {
   items: LibraryItem[];
   activeId?: string;
+  /** The narrow list beside an open score: one column, composers folded. */
   compact?: boolean;
   initialFilter?: LibraryFilter;
 }) {
@@ -40,9 +43,7 @@ export function LibraryList({
   const locale = useLocale();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>(initialFilter);
-  /** Composer chosen in the index, as a group key. */
-  const [composer, setComposer] = useState<string | null>(null);
-  /** Groups the reader opened or closed by hand; the rest follow the default. */
+  /** Groups the reader opened or closed by hand in the narrow list; the rest follow the default. */
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
 
   const q = query.trim().toLocaleLowerCase();
@@ -59,165 +60,158 @@ export function LibraryList({
   ];
 
   const groups = groupByComposer(visible.filter(isRepertoire), locale);
-  const shownGroups = composer ? groups.filter((g) => g.key === composer) : groups;
   // Scales and piano pieces keep their teaching order, in their own sections after the repertoire.
   const extras = [
     { key: "scales", heading: t("scalesHeading"), items: visible.filter((item) => item.kind && !isPiano(item)) },
     { key: "piano", heading: t("pianoHeading"), items: visible.filter(isPiano) },
-  ].filter((section) => section.items.length > 0 && !composer);
+  ].filter((section) => section.items.length > 0);
 
-  // The index only earns its space on the full page, and only when there is more than one composer to pick from.
-  const showRail = !compact && groups.length > 1;
   const activeItem = items.find((item) => item.id === activeId);
   const activeGroup = activeItem && isRepertoire(activeItem) ? composerKey(activeItem.composer) : null;
   const groupName = (group: { key: string; name: string }) =>
     group.key === TRADITIONAL ? t("traditional") : group.key === UNKNOWN ? t("unknownComposer") : group.name;
-  // In the narrow sidebar only the current composer starts open; a search or a chosen composer opens everything.
-  const isOpen = (key: string) => (q || composer ? true : (toggled[key] ?? (!compact || key === activeGroup)));
+  // On the full page every composer is open. In the narrow list only the current one is, unless searching.
+  const isOpen = (key: string) => !compact || !!q || (toggled[key] ?? key === activeGroup);
 
-  const row = (item: LibraryItem, detail: string) => {
+  /** Level as stars; an imported score has none, so it says where it came from instead. */
+  const levelOf = (item: LibraryItem) =>
+    item.level ? <Difficulty level={item.level} label={t(`level.${item.level}`)} /> : <span>{t("uploaded")}</span>;
+
+  /** One work: the title, with what tells it apart (level, origin) small on the right. */
+  const row = (item: LibraryItem, origin?: string) => {
     const active = item.id === activeId;
     return (
-      <li key={item.id} className="border-b">
-        <Link href={`/scores/${item.id}`} aria-current={active ? "page" : undefined} className="group flex gap-2.5 py-3 text-foreground">
-          <span aria-hidden="true" className={cn("mt-[7px] size-1.5 shrink-0 rounded-full", active ? "bg-annotation" : "bg-transparent")} />
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <span className={cn("text-sm group-hover:text-annotation", active ? "font-semibold" : "font-normal", !compact && "text-base")}>
-              {item.title}
-              {isPiano(item) && (
-                <span className="ml-2 inline-block rounded-sm border px-1 align-[2px] font-mono text-[10px] leading-4 font-normal tracking-wide text-muted-foreground uppercase">
-                  {t("piano")}
-                </span>
-              )}
-            </span>
-            <span className="text-xs text-muted-foreground">{detail}</span>
+      <li key={item.id} className="break-inside-avoid border-b">
+        <Link href={`/scores/${item.id}`} aria-current={active ? "page" : undefined} className="group flex items-baseline gap-3 py-2 text-foreground">
+          <span className={cn("min-w-0 flex-1 text-sm leading-snug group-hover:text-annotation", active && "font-semibold text-annotation")}>
+            {item.title}
+          </span>
+          <span className="flex shrink-0 items-center gap-2 text-[11px] text-muted-foreground">
+            {origin && <span>{origin}</span>}
+            {levelOf(item)}
           </span>
         </Link>
       </li>
     );
   };
-  const levelOf = (item: LibraryItem) => (item.level ? t(`level.${item.level}`) : t("uploaded"));
 
   return (
-    <div className="flex flex-col gap-3.5">
-      <label className="flex h-10 items-center gap-2 rounded-md border bg-sheet px-2.5">
-        <Search className="size-[15px] shrink-0 text-muted-foreground" aria-hidden="true" />
-        <span className="sr-only">{t("searchLabel")}</span>
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t("search")}
-          className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-        />
-      </label>
+    <div className="flex flex-col gap-5">
+      <div className={cn("flex", compact ? "items-center gap-2" : "flex-wrap items-center gap-x-6 gap-y-2 border-b pb-3")}>
+        <label className={cn("flex h-10 items-center gap-2 rounded-md border bg-sheet px-2.5", compact ? "min-w-0 flex-1" : "w-full sm:w-80")}>
+          <Search className="size-[15px] shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span className="sr-only">{t("searchLabel")}</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t("search")}
+            className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+          />
+        </label>
 
-      <div role="group" aria-label={t("filters")} className="flex flex-wrap gap-x-4 border-b text-[13px]">
-        {filters.map((f) => (
-          <button
-            key={f.value}
-            type="button"
-            aria-pressed={filter === f.value}
-            onClick={() => {
-              setFilter(f.value);
-              setComposer(null);
-            }}
-            className={cn(
-              "h-9 whitespace-nowrap transition-colors",
-              filter === f.value ? "text-foreground shadow-[inset_0_-2px_0_var(--foreground)]" : "text-muted-foreground hover:text-foreground"
-            )}
+        {/* Beside a score there is no room for a row of tabs: the same choice as a menu. */}
+        {compact && (
+          <select
+            value={filter}
+            onChange={(e) => setFilter(e.target.value as Filter)}
+            aria-label={t("filters")}
+            className="h-10 max-w-[7.5rem] shrink-0 rounded-md border bg-sheet px-2 text-[13px]"
           >
-            {f.label}
-          </button>
-        ))}
-      </div>
-
-      <div className={cn(showRail && "flex flex-col gap-4 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-x-10")}>
-        {/* Composer index: a column of portraits beside the list (a strip above it on narrow screens). */}
-        {showRail && (
-          <nav
-            aria-label={t("composers")}
-            className="flex gap-1 overflow-x-auto pb-1 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:flex-col lg:gap-0 lg:overflow-x-visible lg:overflow-y-auto lg:pb-0"
-          >
-            {[{ key: null, name: t("allComposers"), count: groups.reduce((sum, g) => sum + g.items.length, 0) }, ...groups.map((g) => ({ key: g.key, name: groupName(g), count: g.items.length }))].map(
-              (entry) => {
-                const on = composer === entry.key;
-                return (
-                  <button
-                    key={entry.key ?? "all"}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => setComposer(entry.key)}
-                    className={cn(
-                      "flex w-[76px] shrink-0 flex-col items-center gap-1.5 rounded-lg px-1 py-2 text-center transition-colors lg:w-full lg:flex-row lg:gap-3 lg:px-2 lg:py-1.5 lg:text-left",
-                      on ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                    )}
-                  >
-                    {entry.key ? (
-                      <ComposerAvatar groupKey={entry.key} name={entry.name} size={40} className={cn(on && "border-annotation")} />
-                    ) : (
-                      <span aria-hidden="true" className={cn("flex size-10 shrink-0 items-center justify-center rounded-full border", on && "border-annotation")}>
-                        <Library className="size-[18px]" strokeWidth={1.6} />
-                      </span>
-                    )}
-                    <span className="line-clamp-2 min-w-0 flex-1 text-[11px] leading-tight lg:text-sm">{entry.name}</span>
-                    <span className="hidden font-mono text-[11px] text-muted-foreground lg:inline">{entry.count}</span>
-                  </button>
-                );
-              }
-            )}
-          </nav>
+            {filters.map((f) => (
+              <option key={f.value} value={f.value}>
+                {f.label}
+              </option>
+            ))}
+          </select>
         )}
 
-        <div className="flex min-w-0 flex-col gap-3.5">
+        <div role="group" aria-label={t("filters")} className={cn("flex flex-wrap gap-x-4 text-[13px]", compact && "hidden")}>
+          {filters.map((f) => (
+            <button
+              key={f.value}
+              type="button"
+              aria-pressed={filter === f.value}
+              onClick={() => setFilter(f.value)}
+              className={cn(
+                "h-9 whitespace-nowrap transition-colors",
+                filter === f.value ? "text-foreground shadow-[inset_0_-2px_0_var(--foreground)]" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {visible.length === 0 ? (
         <p className="py-4 text-sm text-muted-foreground">{t("empty")}</p>
       ) : (
         <>
-          {shownGroups.map((group) => {
-            const open = isOpen(group.key);
-            const name = groupName(group);
-            return (
-              <section key={group.key} aria-label={name}>
-                <h2>
-                  <button
-                    type="button"
-                    aria-expanded={open}
-                    onClick={() => setToggled((prev) => ({ ...prev, [group.key]: !open }))}
-                    className={cn("flex w-full items-center gap-3 border-b text-left hover:text-annotation", compact ? "min-h-11" : "min-h-16")}
-                  >
-                    <ComposerAvatar groupKey={group.key} name={name} size={compact ? 28 : 44} />
-                    <span className={cn("font-serif leading-tight", compact ? "text-lg" : "text-2xl")}>{name}</span>
+          {groups.length > 0 && (
+            <div className={cn(!compact && SHELF)}>
+              {groups.map((group) => {
+                const open = isOpen(group.key);
+                const name = groupName(group);
+                const heading = (
+                  <>
+                    <ComposerAvatar groupKey={group.key} name={name} size={compact ? 28 : 40} />
+                    <span className={cn("min-w-0 flex-1 font-serif leading-tight", compact ? "text-lg" : "text-[22px]")}>{name}</span>
                     <span className="font-mono text-xs text-muted-foreground">{group.items.length}</span>
-                    <ChevronDown className={cn("ml-auto size-4 text-muted-foreground transition-transform", open && "rotate-180")} aria-hidden="true" />
-                  </button>
-                </h2>
-                {open && (
-                  <ul className={cn(!compact && "grid gap-x-10 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2")}>
-                    {group.items.map((item) =>
-                      // Folk tunes keep their origin ("Tradicional francesa"); elsewhere the heading already names the composer.
-                      row(item, [group.key === TRADITIONAL && item.composer !== name ? item.composer : null, levelOf(item)].filter(Boolean).join(" · "))
+                  </>
+                );
+                return (
+                  <section key={group.key} aria-label={name} className={cn(!compact && "mb-7 break-inside-avoid")}>
+                    <h2>
+                      {compact ? (
+                        <button
+                          type="button"
+                          aria-expanded={open}
+                          onClick={() => setToggled((prev) => ({ ...prev, [group.key]: !open }))}
+                          className="flex min-h-11 w-full items-center gap-2.5 border-b text-left hover:text-annotation"
+                        >
+                          {heading}
+                          <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")} aria-hidden="true" />
+                        </button>
+                      ) : (
+                        // On the full page the composer's name opens their page.
+                        <Link href={`/composers/${group.key}`} className="flex items-center gap-3 border-b pb-2 hover:text-annotation">
+                          {heading}
+                        </Link>
+                      )}
+                    </h2>
+                    {open && (
+                      <ul>
+                        {/* In the narrow list the heading folds the group, so the page gets its own line. */}
+                        {compact && (
+                          <li className="border-b">
+                            <Link href={`/composers/${group.key}`} className="flex py-2 text-xs text-muted-foreground hover:text-annotation">
+                              {t("aboutComposer", { name })}
+                            </Link>
+                          </li>
+                        )}
+                        {group.items.map((item) =>
+                          // Folk tunes keep their origin ("francesa"); elsewhere the heading already names the composer.
+                          row(item, group.key === TRADITIONAL ? item.composer.replace(/^tradi[ct]ional\s*/i, "").replace(/\s*\(.*$/, "") : undefined)
+                        )}
+                      </ul>
                     )}
-                  </ul>
-                )}
-              </section>
-            );
-          })}
+                  </section>
+                );
+              })}
+            </div>
+          )}
 
           {extras.map((section) => (
             <section key={section.key}>
-              {(filter === "all" || shownGroups.length > 0) && (
-                <h2 className="mt-4 border-b pb-2 text-xs tracking-wide text-muted-foreground uppercase">{section.heading}</h2>
+              {(filter === "all" || groups.length > 0) && (
+                <h2 className="mb-1 border-b pb-2 text-xs tracking-wide text-muted-foreground uppercase">{section.heading}</h2>
               )}
-              <ul className={cn(!compact && "grid gap-x-10 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2")}>
-                {section.items.map((item) => row(item, [item.composer, levelOf(item)].filter(Boolean).join(" · ")))}
-              </ul>
+              <ul className={cn(!compact && SHELF)}>{section.items.map((item) => row(item))}</ul>
             </section>
           ))}
         </>
       )}
-        </div>
-      </div>
     </div>
   );
 }
