@@ -7,6 +7,12 @@
  * Accidentals are the sounding pitch; whether one is printed follows the key signature and the
  * accidentals already used in the bar, as on paper. A first bar shorter than the time signature
  * is a pickup (anacrusis).
+ *
+ * Slurs are parentheses around the notes they cover, and may cross barlines:
+ *   "(D4e F#4e)"   "(A4q B4q | C#5q D5q)"
+ * Bowings, articulations and fingerings follow a "!" after the dot / tie, in any order:
+ *   "A4q!d" down-bow   "!u" up-bow   "!s" staccato   "!t" tenuto   "!a" accent   "!f" fermata
+ *   "!0".."!5" finger (0 is the open string, 5 only exists on the piano)   combined: "A4q!ds", "(E5q.~!u2"
  */
 
 export interface Melody {
@@ -19,11 +25,11 @@ export interface Melody {
   bars: string;
 }
 
-const DIVISIONS = 4; // per quarter: a sixteenth is 1
+export const DIVISIONS = 4; // per quarter: a sixteenth is 1
 const LENGTH: Record<string, number> = { w: 16, h: 8, q: 4, e: 2, s: 1 };
-const TYPE: Record<string, string> = { w: "whole", h: "half", q: "quarter", e: "eighth", s: "16th" };
+export const TYPE: Record<string, string> = { w: "whole", h: "half", q: "quarter", e: "eighth", s: "16th" };
 const ALTER: Record<string, number> = { "": 0, "#": 1, "##": 2, b: -1, bb: -2 };
-const ACCIDENTAL: Record<number, string> = { [-2]: "flat-flat", [-1]: "flat", 0: "natural", 1: "sharp", 2: "double-sharp" };
+export const ACCIDENTAL: Record<number, string> = { [-2]: "flat-flat", [-1]: "flat", 0: "natural", 1: "sharp", 2: "double-sharp" };
 
 const SHARP_ORDER = ["F", "C", "G", "D", "A", "E", "B"];
 const FLAT_ORDER = ["B", "E", "A", "D", "G", "C", "F"];
@@ -41,7 +47,7 @@ export function keySignatureLetters(fifths: number): string[] {
   return fifths > 0 ? SHARP_ORDER.slice(0, fifths) : fifths < 0 ? FLAT_ORDER.slice(0, -fifths) : [];
 }
 
-interface Token {
+export interface Token {
   rest: boolean;
   step: string;
   alter: number;
@@ -50,18 +56,37 @@ interface Token {
   length: number;
   dotted: boolean;
   tie: boolean;
+  /** Letters and digits written after "!": d u s t a f and a finger 0–5. */
+  marks: string;
+  /** A slur starts / ends on this note. */
+  slurStart: boolean;
+  slurStop: boolean;
 }
 
-const NOTE_RE = /^([A-G])(##|#|bb|b)?(\d)([whqes])(\.)?(~)?$/;
+const NOTE_RE = /^([A-G])(##|#|bb|b)?(\d)([whqes])(\.)?(~)?((?:![dustaf0-5]+)*)$/;
 const REST_RE = /^r([whqes])(\.)?$/;
+const SLUR_RE = /^(\(?)(.*?)(\)?)$/;
 
-function parseToken(raw: string): Token {
+export function parseToken(raw: string): Token {
   const rest = REST_RE.exec(raw);
   if (rest) {
     const dotted = !!rest[2];
-    return { rest: true, step: "", alter: 0, octave: 0, dur: rest[1], dotted, tie: false, length: LENGTH[rest[1]] * (dotted ? 1.5 : 1) };
+    return {
+      rest: true,
+      step: "",
+      alter: 0,
+      octave: 0,
+      dur: rest[1],
+      dotted,
+      tie: false,
+      length: LENGTH[rest[1]] * (dotted ? 1.5 : 1),
+      marks: "",
+      slurStart: false,
+      slurStop: false,
+    };
   }
-  const m = NOTE_RE.exec(raw);
+  const [, open, core, close] = SLUR_RE.exec(raw)!;
+  const m = NOTE_RE.exec(core);
   if (!m) throw new Error(`Bad melody token: ${raw}`);
   const dotted = !!m[5];
   return {
@@ -73,11 +98,142 @@ function parseToken(raw: string): Token {
     dotted,
     tie: !!m[6],
     length: LENGTH[m[4]] * (dotted ? 1.5 : 1),
+    marks: m[7].replace(/!/g, ""),
+    slurStart: !!open,
+    slurStop: !!close,
   };
 }
 
+/** Slurs must pair up, cover at least two notes and never nest. */
+export function checkSlurs(tokens: Token[]) {
+  let open = false;
+  for (const t of tokens) {
+    if (t.slurStart && (open || t.slurStop)) throw new Error("A slur cannot start inside another or cover a single note");
+    if (t.slurStop && !open) throw new Error("Slur closed but never opened");
+    open = (open || t.slurStart) && !t.slurStop;
+  }
+  if (open) throw new Error("Slur opened but never closed");
+}
+
+function parseBars(melody: Melody): Token[][] {
+  const bars = melody.bars
+    .split("|")
+    .map((b) => b.trim())
+    .filter(Boolean)
+    .map((b) => b.split(/\s+/).map(parseToken));
+  checkSlurs(bars.flat());
+  return bars;
+}
+
+const ARTICULATIONS: [mark: string, element: string][] = [
+  ["a", "accent"],
+  ["s", "staccato"],
+  ["t", "tenuto"],
+];
+
+const fingerOf = (marks: string) => /[0-5]/.exec(marks)?.[0];
+
+/**
+ * What goes inside <notations> for a note's slur and "!" marks. A second staff (the piano's left
+ * hand) numbers its slurs apart and puts its fingerings below.
+ */
+export function markNotations(t: Token, slurNumber = 1, fingeringBelow = false): string {
+  const slur = t.slurStop
+    ? `<slur type="stop" number="${slurNumber}"/>`
+    : t.slurStart
+      ? `<slur type="start" number="${slurNumber}"/>`
+      : "";
+  const finger = fingerOf(t.marks);
+  const technical =
+    (t.marks.includes("d") ? "<down-bow/>" : "") +
+    (t.marks.includes("u") ? "<up-bow/>" : "") +
+    (finger ? `<fingering${fingeringBelow ? ' placement="below"' : ""}>${finger}</fingering>` : "");
+  const articulations = ARTICULATIONS.map(([mark, element]) => (t.marks.includes(mark) ? `<${element}/>` : "")).join("");
+  return (
+    slur +
+    (technical ? `<technical>${technical}</technical>` : "") +
+    (articulations ? `<articulations>${articulations}</articulations>` : "") +
+    (t.marks.includes("f") ? `<fermata type="upright"/>` : "")
+  );
+}
+
+const PITCH_CLASS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+/** A melody note as it is played, for anything that needs more than the engraving. */
+export interface MelodyNote {
+  /** Position among all the notes and rests, in written order. */
+  index: number;
+  bar: number;
+  rest: boolean;
+  midi: number;
+  /** Onset and length in sixteenths. */
+  start: number;
+  length: number;
+  /** Tied to the next note / continues the previous one (held, not played again). */
+  tie: boolean;
+  tied: boolean;
+  /** Under a slur, and whether it is the first note of it. */
+  slurred: boolean;
+  slurStart: boolean;
+  down: boolean;
+  up: boolean;
+  staccato: boolean;
+  tenuto: boolean;
+  accent: boolean;
+  fermata: boolean;
+  finger: number | null;
+}
+
+export function melodyNotes(melody: Melody): MelodyNote[] {
+  const out: MelodyNote[] = [];
+  let start = 0;
+  let inSlur = false;
+  let tiedFrom: Token | null = null;
+  parseBars(melody).forEach((tokens, bar) => {
+    for (const t of tokens) {
+      const finger = fingerOf(t.marks);
+      out.push({
+        index: out.length,
+        bar,
+        rest: t.rest,
+        midi: t.rest ? 0 : 12 * (t.octave + 1) + PITCH_CLASS[t.step] + t.alter,
+        start,
+        length: t.length,
+        tie: t.tie,
+        tied: !t.rest && !!tiedFrom && tiedFrom.step === t.step && tiedFrom.octave === t.octave,
+        slurred: inSlur || t.slurStart,
+        slurStart: t.slurStart,
+        down: t.marks.includes("d"),
+        up: t.marks.includes("u"),
+        staccato: t.marks.includes("s"),
+        tenuto: t.marks.includes("t"),
+        accent: t.marks.includes("a"),
+        fermata: t.marks.includes("f"),
+        finger: finger ? Number(finger) : null,
+      });
+      inSlur = (inSlur || t.slurStart) && !t.slurStop;
+      tiedFrom = t.tie ? t : null;
+      start += t.length;
+    }
+  });
+  return out;
+}
+
+/** Extras for short teaching examples; a plain melody needs none. */
+export interface MelodyXmlOptions {
+  /** Give every note and rest the id `${idPrefix}${index}`, so the engraved figure can be found in the SVG. */
+  idPrefix?: string;
+  /** Keep the tempo for playback but do not print the metronome mark. */
+  hideTempo?: boolean;
+  /** MusicXML placed just before the note or rest with that index: dynamics, words, hairpins. */
+  before?: Record<number, string>;
+  /** MusicXML at the start / end of a bar (index from 0): repeat barlines, endings. On the last bar, `barEnd` replaces the final barline. */
+  barStart?: Record<number, string>;
+  barEnd?: Record<number, string>;
+}
+
 /** Beam state per note (index → level → value) for eighths and sixteenths within each beat. */
-function beams(tokens: Token[], beatLength: number): Map<number, string[]> {
+export function beams(tokens: Token[], beatLength: number): Map<number, string[]> {
   const out = new Map<number, string[]>();
   const groups: number[][] = [];
   let pos = 0;
@@ -116,21 +272,18 @@ function beams(tokens: Token[], beatLength: number): Map<number, string[]> {
   return out;
 }
 
-export function melodyToMusicXml(melody: Melody): string {
+export function melodyToMusicXml(melody: Melody, options: MelodyXmlOptions = {}): string {
   const [beats, beatType] = melody.time;
   const barLength = (beats * 16) / beatType;
   // Eighths beam in threes in x/8 (a dotted quarter), otherwise within each beat.
   const beatLength = beatType === 8 ? 6 : 16 / beatType;
   const keyAlter = keyAlterations(melody.fifths);
 
-  const bars = melody.bars
-    .split("|")
-    .map((b) => b.trim())
-    .filter(Boolean)
-    .map((b) => b.split(/\s+/).map(parseToken));
+  const bars = parseBars(melody);
 
   const pickup = bars.length > 1 && bars[0].reduce((s, t) => s + t.length, 0) < barLength;
   let tiedFrom: Token | null = null;
+  let index = 0;
 
   const measures = bars.map((tokens, barIndex) => {
     const number = pickup ? barIndex : barIndex + 1;
@@ -145,13 +298,21 @@ export function melodyToMusicXml(melody: Melody): string {
         <time><beats>${beats}</beats><beat-type>${beatType}</beat-type></time>
         <clef><sign>G</sign><line>2</line></clef>
       </attributes>
-      <direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${melody.tempo}</per-minute></metronome></direction-type><sound tempo="${melody.tempo}"/></direction>`);
+      ${
+        options.hideTempo
+          ? `<sound tempo="${melody.tempo}"/>`
+          : `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${melody.tempo}</per-minute></metronome></direction-type><sound tempo="${melody.tempo}"/></direction>`
+      }`);
     }
+    if (options.barStart?.[barIndex]) parts.push(options.barStart[barIndex]);
 
     tokens.forEach((t, i) => {
+      const at = index++;
+      if (options.before?.[at]) parts.push(options.before[at]);
+      const id = options.idPrefix != null ? ` id="${options.idPrefix}${at}"` : "";
       const type = `<type>${TYPE[t.dur]}</type>${t.dotted ? "<dot/>" : ""}`;
       if (t.rest) {
-        parts.push(`<note><rest/><duration>${t.length}</duration>${type}</note>`);
+        parts.push(`<note${id}><rest/><duration>${t.length}</duration>${type}</note>`);
         tiedFrom = null;
         return;
       }
@@ -164,17 +325,19 @@ export function melodyToMusicXml(melody: Melody): string {
 
       const ties = [continuesTie ? "stop" : null, t.tie ? "start" : null].filter(Boolean) as string[];
       const beam = (beamMap.get(i) ?? []).map((v, level) => `<beam number="${level + 1}">${v}</beam>`).join("");
-      const notations = ties.length ? `<notations>${ties.map((x) => `<tied type="${x}"/>`).join("")}</notations>` : "";
+      const inside = ties.map((x) => `<tied type="${x}"/>`).join("") + markNotations(t);
+      const notations = inside ? `<notations>${inside}</notations>` : "";
 
       parts.push(
-        `<note><pitch><step>${t.step}</step>${t.alter ? `<alter>${t.alter}</alter>` : ""}<octave>${t.octave}</octave></pitch>` +
+        `<note${id}><pitch><step>${t.step}</step>${t.alter ? `<alter>${t.alter}</alter>` : ""}<octave>${t.octave}</octave></pitch>` +
           `<duration>${t.length}</duration>${ties.map((x) => `<tie type="${x}"/>`).join("")}${type}` +
           `${showAccidental ? `<accidental>${ACCIDENTAL[t.alter]}</accidental>` : ""}${beam}${notations}</note>`
       );
       tiedFrom = t.tie ? t : null;
     });
 
-    if (barIndex === bars.length - 1) parts.push(`<barline location="right"><bar-style>light-heavy</bar-style></barline>`);
+    if (options.barEnd?.[barIndex]) parts.push(options.barEnd[barIndex]);
+    else if (barIndex === bars.length - 1) parts.push(`<barline location="right"><bar-style>light-heavy</bar-style></barline>`);
     const implicit = pickup && barIndex === 0 ? ' implicit="yes"' : "";
     return `<measure number="${number}"${implicit}>${parts.join("")}</measure>`;
   });

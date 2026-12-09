@@ -2,18 +2,34 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 /** Switch between the reading drills under /theory. */
-export function TheoryTabs({ label, names, fingers, rhythm }: { label: string; names: string; fingers: string; rhythm: string }) {
+export function TheoryTabs({
+  label,
+  names,
+  fingers,
+  rhythm,
+  signs,
+}: {
+  label: string;
+  names: string;
+  fingers: string;
+  rhythm: string;
+  /** Defaults to the `Signs.tab` message, so pages need not pass it. */
+  signs?: string;
+}) {
   const pathname = usePathname();
+  const t = useTranslations("Signs");
   const tabs = [
     { href: "/theory", text: names },
     { href: "/theory/fingers", text: fingers },
     { href: "/theory/rhythm", text: rhythm },
+    { href: "/theory/signs", text: signs ?? t("tab") },
   ];
   return (
-    <nav aria-label={label} className="flex self-start rounded-full border p-0.5">
+    <nav aria-label={label} className="flex max-w-full self-start overflow-x-auto rounded-full border p-0.5">
       {tabs.map((tab) => {
         const active = pathname === tab.href;
         return (

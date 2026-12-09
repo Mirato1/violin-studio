@@ -12,6 +12,7 @@ import { singleNoteXml } from "@/lib/score/singleNote";
 import { playNote } from "@/lib/audio/preview";
 import { ScoreViewer } from "@/components/score/ScoreViewer";
 import { HandShape } from "@/components/reference/HandShape";
+import { Intervals } from "@/components/reference/Intervals";
 import { VerticalFingerboard, type FingerboardSelection } from "@/components/reference/VerticalFingerboard";
 import { cn } from "@/lib/utils";
 
@@ -226,6 +227,7 @@ export default function ReferencePage() {
       </div>
 
       <HandShape />
+      <Intervals />
     </div>
   );
 }

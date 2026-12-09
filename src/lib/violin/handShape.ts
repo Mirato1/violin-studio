@@ -125,3 +125,52 @@ export function noteInKeyXml(key: HandKey, midi: number): string {
   </part>
 </score-partwise>`;
 }
+
+/** An interval as a move of the hand in first position: from one spot to another. */
+export interface IntervalShape {
+  id: "second" | "third" | "fourth" | "fifth" | "sixth" | "octave";
+  from: BoardSpot;
+  to: BoardSpot;
+}
+
+/** One example of each interval, all with the notes of D major. */
+export const INTERVALS: IntervalShape[] = [
+  { id: "second", from: { string: 2, semitone: 2 }, to: { string: 2, semitone: 4 } },
+  { id: "third", from: { string: 2, semitone: 2 }, to: { string: 2, semitone: 5 } },
+  { id: "fourth", from: { string: 1, semitone: 2 }, to: { string: 2, semitone: 0 } },
+  { id: "fifth", from: { string: 1, semitone: 4 }, to: { string: 2, semitone: 4 } },
+  { id: "sixth", from: { string: 0, semitone: 0 }, to: { string: 1, semitone: 2 } },
+  { id: "octave", from: { string: 0, semitone: 0 }, to: { string: 1, semitone: 5 } },
+];
+export const INTERVAL_KEY = HAND_KEYS[1];
+
+export const spotMidi = (spot: BoardSpot) => OPEN_STRINGS[spot.string] + spot.semitone;
+
+/** The two notes of an interval side by side, with their own accidentals and no key or time signature. */
+export function intervalXml(interval: IntervalShape): string {
+  const notes = [interval.from, interval.to]
+    .map((spot) => {
+      const s = spellInKey(INTERVAL_KEY, spotMidi(spot));
+      return (
+        `<note><pitch><step>${s.step}</step>${s.alter ? `<alter>${s.alter}</alter>` : ""}<octave>${s.octave}</octave></pitch>` +
+        `<duration>4</duration><type>whole</type>${s.alter ? `<accidental>${s.alter > 0 ? "sharp" : "flat"}</accidental>` : ""}</note>`
+      );
+    })
+    .join("");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <part-list><score-part id="P1"><part-name print-object="no">Violin</part-name></score-part></part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes>
+        <divisions>1</divisions>
+        <key><fifths>0</fifths></key>
+        <time print-object="no"><beats>8</beats><beat-type>4</beat-type></time>
+        <clef><sign>G</sign><line>2</line></clef>
+      </attributes>
+      ${notes}
+      <barline location="right"><bar-style>none</bar-style></barline>
+    </measure>
+  </part>
+</score-partwise>`;
+}

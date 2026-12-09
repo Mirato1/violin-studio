@@ -1,6 +1,6 @@
 "use client";
 
-import { MAX_SEMITONE } from "@/lib/violin/handShape";
+import { MAX_SEMITONE, type BoardSpot } from "@/lib/violin/handShape";
 import { cn } from "@/lib/utils";
 
 const W = 300;
@@ -37,10 +37,32 @@ const TEXT: Record<NonNullable<BoardDot["tone"]>, string> = {
   wrong: "fill-sheet",
 };
 
+/** Runs between the edges of the two dots, with the head just short of the second one. */
+function Arrow({ from, to }: { from: BoardSpot; to: BoardSpot }) {
+  const [x1, y1, x2, y2] = [X[from.string], y(from.semitone), X[to.string], y(to.semitone)];
+  const length = Math.hypot(x2 - x1, y2 - y1);
+  if (!length) return null;
+  const [ux, uy] = [(x2 - x1) / length, (y2 - y1) / length];
+  const CLEAR = 15;
+  const HEAD = 9;
+  const [tipX, tipY] = [x2 - ux * CLEAR, y2 - uy * CLEAR];
+  const [baseX, baseY] = [tipX - ux * HEAD, tipY - uy * HEAD];
+  return (
+    <g aria-hidden="true" className="pointer-events-none">
+      <line x1={x1 + ux * CLEAR} y1={y1 + uy * CLEAR} x2={baseX} y2={baseY} strokeWidth={2.5} strokeLinecap="round" className="stroke-annotation" />
+      <polygon
+        points={`${tipX},${tipY} ${baseX - uy * 5},${baseY + ux * 5} ${baseX + uy * 5},${baseY - ux * 5}`}
+        className="fill-annotation"
+      />
+    </g>
+  );
+}
+
 /** The fingerboard in first position, one row per semitone, for hand shapes and tap-to-answer drills. */
 export function FirstPositionBoard({
   dots,
   close = [],
+  arrow,
   onPress,
   stringName,
   describe,
@@ -49,6 +71,8 @@ export function FirstPositionBoard({
   dots: BoardDot[];
   /** Brackets joining two fingers a half step apart: [string, from semitone, to semitone]. */
   close?: [number, number, number][];
+  /** An arrow from one dot to another, e.g. the move an interval asks of the hand. */
+  arrow?: { from: BoardSpot; to: BoardSpot };
   onPress?: (string: number, semitone: number) => void;
   stringName: (string: number) => string;
   describe: (dot: BoardDot) => string;
@@ -79,6 +103,8 @@ export function FirstPositionBoard({
           className="stroke-annotation"
         />
       ))}
+
+      {arrow && <Arrow from={arrow.from} to={arrow.to} />}
 
       {dots.map((dot) => {
         const tone = dot.tone ?? "plain";
