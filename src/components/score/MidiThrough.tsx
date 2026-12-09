@@ -2,22 +2,23 @@
 
 import { Cable } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useMidiInput } from "@/hooks/useMidiInput";
+import type { MidiInput } from "@/hooks/useMidiInput";
 import { pianoAttack, pianoRelease, preparePiano } from "@/lib/audio/piano";
 import type { MidiNoteEvent } from "@/lib/piano/midi";
 
-const sound = (event: MidiNoteEvent) => {
+/** What is played on the keyboard sounds through the piano voice, alongside the guide. */
+export const soundMidiNote = (event: MidiNoteEvent) => {
   if (event.type === "on") pianoAttack(event.midi, event.velocity);
   else pianoRelease(event.midi);
 };
 
 /**
- * A MIDI keyboard in the score workspace: what is played on it sounds through the piano voice,
- * alongside the guide. It only sounds; nothing is checked against the score.
+ * The MIDI keyboard of the score workspace: the button that connects it and what is plugged in.
+ * The workspace owns the connection, since it also checks the keys against the score.
  */
-export function MidiThrough() {
+export function MidiThrough({ midi }: { midi: MidiInput }) {
   const t = useTranslations("Piano");
-  const { status, inputs, connect } = useMidiInput(sound);
+  const { status, inputs, connect } = midi;
 
   if (status === "idle" || status === "denied") {
     return (

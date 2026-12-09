@@ -45,8 +45,9 @@ const describeInputs = (access: MIDIAccess): MidiDevice[] =>
  * Notes from any MIDI keyboard plugged into the computer. Access is asked on demand, except
  * when the permission was already given on an earlier visit, in which case it reconnects alone.
  * Keyboards plugged in or out later are picked up as they come and go.
+ * With `auto` off it never connects on its own, for a page where the keyboard may have no use.
  */
-export function useMidiInput(onNote: (event: MidiNoteEvent) => void): MidiInput {
+export function useMidiInput(onNote: (event: MidiNoteEvent) => void, auto = true): MidiInput {
   // The server can't know, so it assumes support and the message appears after hydration.
   const supported = useSyncExternalStore(subscribeNever, midiSupported, () => true);
   const [access, setAccess] = useState<MIDIAccess | null>(null);
@@ -73,7 +74,7 @@ export function useMidiInput(onNote: (event: MidiNoteEvent) => void): MidiInput 
 
   // Permission from an earlier visit: no prompt will show, so connect without waiting for a click.
   useEffect(() => {
-    if (!midiSupported() || !navigator.permissions) return;
+    if (!auto || !midiSupported() || !navigator.permissions) return;
     let cancelled = false;
     navigator.permissions
       .query({ name: "midi" as PermissionName })
@@ -91,7 +92,7 @@ export function useMidiInput(onNote: (event: MidiNoteEvent) => void): MidiInput 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [auto]);
 
   useEffect(() => {
     if (!access) return;

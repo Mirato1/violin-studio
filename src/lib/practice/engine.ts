@@ -35,6 +35,8 @@ export class PracticeEngine {
   private countTimers: number[] = [];
   /** Where playback will start once the count-in is over, or null when not counting. */
   private countingFrom: number | null = null;
+  /** Audio-clock time at which the count-in ends and the music starts. */
+  private countEnds = 0;
   private onTransportLoop = () => this.loopHandlers.forEach((h) => h());
 
   /** Must be called from a user gesture (browsers block audio otherwise). */
@@ -156,6 +158,7 @@ export class PracticeEngine {
       this.countTimers.push(timer);
     }
     const begin = start + beats.total * seconds;
+    this.countEnds = begin;
     this.countTimers.push(
       window.setTimeout(() => {
         this.countingFrom = null;
@@ -220,6 +223,17 @@ export class PracticeEngine {
     if (this.countingFrom != null) return this.countingFrom;
     if (transport.state === "stopped") return 0;
     return transport.getTicksAtTime(Tone.getContext().currentTime) / transport.PPQ;
+  }
+
+  /**
+   * Like `position`, but during the count-in it runs up to the starting point instead of waiting on it,
+   * so a key played a little before the first note is that much early and not dead on it.
+   */
+  inputPosition(): number {
+    if (this.countingFrom == null) return this.position();
+    const transport = Tone.getTransport();
+    const ahead = Math.max(0, this.countEnds - Tone.getContext().currentTime);
+    return this.countingFrom - ahead * (transport.bpm.value / 60);
   }
 
   onLoop(handler: () => void) {

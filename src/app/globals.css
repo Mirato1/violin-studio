@@ -154,6 +154,19 @@
   color: var(--annotation);
   fill: var(--annotation);
 }
+/* Piano with a MIDI keyboard: how each note of the score was played (on time, early or late, missed). */
+.score-pages g.note.is-key-right {
+  color: var(--annotation);
+  fill: var(--annotation);
+}
+.score-pages g.note.is-key-off {
+  color: var(--warn);
+  fill: var(--warn);
+}
+.score-pages g.note.is-key-missed {
+  color: var(--destructive);
+  fill: var(--destructive);
+}
 /* Practice: the note being played, and choosing bars to loop. */
 .score-pages g.note.is-playing {
   color: var(--annotation);

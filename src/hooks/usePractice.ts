@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PracticeEngine, type Hands } from "@/lib/practice/engine";
+import { KeyJudge, playerHands, type KeyResults } from "@/lib/practice/keys";
 import { median, PitchListener, type MicError } from "@/lib/practice/pitch";
 import { notesAt, type Timeline, type TimelineNote } from "@/lib/practice/timeline";
 import type { Instrument } from "@/lib/score/instrument";
@@ -30,6 +31,23 @@ const JUDGE_FROM = 0.2;
 const JUDGE_TO = 0.85;
 const MIN_SAMPLES = 3;
 const LIVE_UPDATE_MS = 100;
+/**
+ * A key reaches the judge a little after the beat it was played on: the player follows what is heard,
+ * which leaves the speakers later than the position the engine reports, and the keyboard adds its own delay.
+ */
+const KEY_LATENCY_SECONDS = 0.03;
+
+/** What a MIDI keyboard needs to be judged against a piano score. */
+export interface KeyJudging {
+  /** A keyboard is connected. Without one nothing is judged. */
+  enabled: boolean;
+  /** Notes tied from the previous one: held, not struck again. */
+  tied: ReadonlySet<string>;
+}
+
+const NO_KEYS: KeyJudging = { enabled: false, tied: new Set() };
+/** Development only: `window.__simulateKeys = true` judges without a keyboard, and `window.__pressKey(midi)` plays a key. */
+type KeyTestWindow = Window & { __simulateKeys?: boolean; __pressKey?: (midi: number) => void };
 
 const signature = (t: Timeline) => `${t.length}:${t.notes.length}:${t.notes.map((n) => n.id).join(",")}`;
 
@@ -37,7 +55,8 @@ export function usePractice(
   timeline: Timeline | null,
   beat: number,
   onFrame: (q: number, active: TimelineNote[]) => void,
-  instrument: Instrument = "violin"
+  instrument: Instrument = "violin",
+  keys: KeyJudging = NO_KEYS
 ) {
   const engineRef = useRef<PracticeEngine | null>(null);
   const listenerRef = useRef<PitchListener | null>(null);
@@ -58,13 +77,17 @@ export function usePractice(
   const [micError, setMicError] = useState<MicError | null>(null);
   const [live, setLive] = useState<LivePitch | null>(null);
   const [intonation, setIntonation] = useState<Record<string, number>>({});
+  /** Piano with a MIDI keyboard: how the keys played compare with the score, or null when nothing is judged. */
+  const [keyResults, setKeyResults] = useState<KeyResults | null>(null);
+  const judgeRef = useRef<KeyJudge | null>(null);
 
   const effectiveBpm = bpm ?? timeline?.tempo ?? 80;
 
   // Refs the animation loop and engine callbacks read without re-subscribing.
-  const state = useRef({ timeline, loop, trainer, bpm: effectiveBpm, onFrame });
+  const player = playerHands(reference ? hands : "none");
+  const state = useRef({ timeline, loop, trainer, bpm: effectiveBpm, onFrame, playing, player, keys });
   useEffect(() => {
-    state.current = { timeline, loop, trainer, bpm: effectiveBpm, onFrame };
+    state.current = { timeline, loop, trainer, bpm: effectiveBpm, onFrame, playing, player, keys };
   });
 
   const loopQuarters = useCallback(
@@ -86,7 +109,9 @@ export function usePractice(
     engineRef.current?.setOptions({ metronome, reference, hands });
   }, [metronome, reference, hands]);
   useEffect(() => {
-    engineRef.current?.setLoop(loopQuarters(loop));
+    const quarters = loopQuarters(loop);
+    engineRef.current?.setLoop(quarters);
+    judgeRef.current?.setRange(quarters?.start ?? 0, quarters?.end, !!quarters);
   }, [loop, loopQuarters]);
 
   // Reload the schedule only when the music itself changed (not on zoom / annotation re-renders).
@@ -125,6 +150,18 @@ export function usePractice(
       const q = engine && playing ? engine.position() : -1;
       const active = tl && q >= 0 ? notesAt(tl, q) : [];
       if (playing) draw(q, active);
+
+      const judge = judgeRef.current;
+      if (playing && judge) {
+        const { bpm: tempo, player: wanted } = state.current;
+        let changed = false;
+        if (judge.hands !== wanted) {
+          judge.setHands(wanted, q);
+          changed = true;
+        }
+        if (judge.advance(q - KEY_LATENCY_SECONDS * (tempo / 60), tempo)) changed = true;
+        if (changed) setKeyResults(judge.results());
+      }
 
       const listener = listenerRef.current;
       if (listening && listener) {
@@ -165,11 +202,21 @@ export function usePractice(
     engine.onEnd(() => {
       setPlaying(false);
       samples.current.forEach((_, id) => finishNote(id));
+      const judge = judgeRef.current;
+      if (judge) {
+        judge.finish();
+        setKeyResults(judge.results());
+      }
     });
     engine.onCount(setCount);
     engine.onLoop(() => {
       samples.current.forEach((_, id) => finishNote(id));
       judged.current.clear();
+      const judge = judgeRef.current;
+      if (judge) {
+        judge.loop();
+        setKeyResults(judge.results());
+      }
       setRepetitions((r) => r + 1);
       const { trainer: tr, bpm: current } = state.current;
       if (tr.enabled && current < tr.target) setBpmState(Math.min(tr.target, current + tr.step));
@@ -192,9 +239,18 @@ export function usePractice(
     const quarters = loopQuarters(range);
     engine.setLoop(quarters);
     judged.current.clear();
+    // Starting from stop judges the keys from nothing; resuming from a pause carries on.
+    if (!engine.paused) {
+      const { keys: judging, player: playerHand } = state.current;
+      const simulated = process.env.NODE_ENV === "development" && !!(window as KeyTestWindow).__simulateKeys;
+      const judge = instrument === "piano" && (judging.enabled || simulated) ? new KeyJudge(tl.notes, playerHand, judging.tied) : null;
+      judge?.begin(quarters?.start ?? 0, quarters?.end, !!quarters);
+      judgeRef.current = judge;
+      setKeyResults(null);
+    }
     engine.play(quarters?.start ?? 0, countIn);
     setPlaying(true);
-  }, [ensureEngine, beat, metronome, reference, hands, countIn, loopQuarters]);
+  }, [ensureEngine, beat, metronome, reference, hands, countIn, loopQuarters, instrument]);
 
   const pause = useCallback(() => {
     engineRef.current?.pause();
@@ -243,6 +299,25 @@ export function usePractice(
 
   const clearIntonation = useCallback(() => setIntonation({}), []);
 
+  /** A key went down on the MIDI keyboard. Only counts while the score is playing (or being counted in). */
+  const keyDown = useCallback((midi: number) => {
+    const judge = judgeRef.current;
+    const engine = engineRef.current;
+    const { playing: running, bpm: tempo } = state.current;
+    if (!judge || !engine || !running) return;
+    const q = engine.inputPosition() - KEY_LATENCY_SECONDS * (tempo / 60);
+    if (judge.noteOn(midi, q, tempo)) setKeyResults(judge.results());
+  }, []);
+
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development" || instrument !== "piano") return;
+    const w = window as KeyTestWindow;
+    w.__pressKey = keyDown;
+    return () => {
+      delete w.__pressKey;
+    };
+  }, [instrument, keyDown]);
+
   return {
     playing,
     play,
@@ -270,5 +345,7 @@ export function usePractice(
     live,
     intonation,
     clearIntonation,
+    keyResults,
+    keyDown,
   };
 }

@@ -58,6 +58,7 @@ export function PracticeControls({
   live,
   noteName,
   accuracy,
+  keys,
   children,
 }: {
   playing: boolean;
@@ -90,6 +91,8 @@ export function PracticeControls({
   live: LivePitch | null;
   noteName: (midi: number) => string;
   accuracy: { inTune: number; total: number } | null;
+  /** Piano with a MIDI keyboard: notes judged, how many were right on time, and wrong keys. */
+  keys?: { right: number; total: number; wrong: number } | null;
   /** Extra controls at the end of the ledge (the recorder). */
   children?: ReactNode;
 }) {
@@ -254,6 +257,12 @@ export function PracticeControls({
             </span>
           )}
         </div>
+      )}
+
+      {keys && (keys.total > 0 || keys.wrong > 0) && (
+        <span role="status" aria-live="off" title={t("keys.legend")} className="border-l pl-4 font-mono text-xs whitespace-nowrap text-muted-foreground">
+          {t("keys.summary", { percent: keys.total ? Math.round((keys.right / keys.total) * 100) : 0, total: keys.total, wrong: keys.wrong })}
+        </span>
       )}
 
       {children}

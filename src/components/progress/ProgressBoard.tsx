@@ -203,7 +203,7 @@ export function ProgressBoard() {
                       <span className="font-mono text-xs">{t("minutes", { count: minutesOf(s.seconds) })}</span>
                       <span className="font-mono text-xs text-muted-foreground">♩ = {s.bpm}</span>
                       <span className="w-28 font-mono text-xs text-muted-foreground">
-                        {s.judged ? t("inTune", { percent: Math.round(((s.inTune ?? 0) / s.judged) * 100) }) : ""}
+                        {s.judged ? t("accurate", { percent: Math.round(((s.inTune ?? 0) / s.judged) * 100) }) : ""}
                       </span>
                       <button
                         type="button"
