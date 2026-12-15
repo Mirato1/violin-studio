@@ -261,7 +261,19 @@
       "summary": "{percent}% correct · {total, plural, one {# note} other {# notes}} · {wrong, plural, one {# wrong key} other {# wrong keys}}",
       "legend": "Blue: on time. Orange with ‹ or ›: early or late. Red: missed. ✕: a key that is not in the score."
     },
-    "loopIdle": "Tap a bar"
+    "loopIdle": "Tap a bar",
+    "finder": {
+      "toggle": "Fingerboard",
+      "toggleHint": "Show where each note is played on the violin",
+      "title": "On the fingerboard",
+      "bar": "Bar {n}",
+      "close": "Hide the fingerboard",
+      "empty": "Tap a note on the score, or press play: the note being played shows up here.",
+      "notes": "Notes in this bar",
+      "unplaced": "No place suggested on the violin",
+      "heard": "You’re playing {note}",
+      "hint": "Tap a note to find it on the fingerboard; tap between notes to choose bars for the loop."
+    }
   },
   "Volume": {
     "title": "Master volume",

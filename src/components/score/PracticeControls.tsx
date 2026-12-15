@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Mic, MicOff, Pause, Play, Repeat, Square, Timer, TrendingUp, Volume2, VolumeX, X } from "lucide-react";
+import { Columns4, Mic, MicOff, Pause, Play, Repeat, Square, Timer, TrendingUp, Volume2, VolumeX, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { LivePitch, LoopRange, Trainer } from "@/hooks/usePractice";
 import type { MicError } from "@/lib/practice/pitch";
@@ -62,6 +62,8 @@ export function PracticeControls({
   noteName,
   accuracy,
   keys,
+  finder,
+  onFinder,
   children,
 }: {
   playing: boolean;
@@ -96,6 +98,9 @@ export function PracticeControls({
   accuracy: { inTune: number; total: number } | null;
   /** Piano with a MIDI keyboard: notes judged, how many were right on time, and wrong keys. */
   keys?: { right: number; total: number; wrong: number } | null;
+  /** Violin scores: the panel that shows where a note is played. */
+  finder?: boolean;
+  onFinder?: (on: boolean) => void;
   /** Extra controls at the end of the ledge (the recorder). */
   children?: ReactNode;
 }) {
@@ -246,6 +251,13 @@ export function PracticeControls({
         <button type="button" aria-pressed={reference} onClick={() => onReference(!reference)} className={chip(reference)}>
           {reference ? <Volume2 className="size-4" aria-hidden="true" /> : <VolumeX className="size-4" aria-hidden="true" />}
           {t("reference")}
+        </button>
+      )}
+
+      {onFinder && (
+        <button type="button" aria-pressed={!!finder} onClick={() => onFinder(!finder)} title={t("finder.toggleHint")} className={chip(!!finder)}>
+          <Columns4 className="size-4" aria-hidden="true" />
+          {t("finder.toggle")}
         </button>
       )}
 

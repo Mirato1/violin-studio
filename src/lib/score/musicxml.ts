@@ -3,6 +3,8 @@
  */
 import { decompressMxlToXml, getMusicXmlPartInfo, type PartInfo } from "@/lib/musicxml/parser";
 import type { NoteMarks } from "@/lib/annotations/types";
+import { fingeringsOnString } from "@/lib/positions";
+import type { ViolinString } from "@/types/violin";
 import { suggestFingerings } from "./fingering";
 
 export type { PartInfo };
@@ -171,6 +173,79 @@ export function applyNoteMarks(xml: string, marks: Record<string, NoteMarks>): s
   }
 
   return serialize(doc);
+}
+
+export interface NotePlacement {
+  midi: number;
+  /** Spelled as written, e.g. "F#5", "Bb4". */
+  name: string;
+  /** Where it is stopped on the violin; null outside the violin's range or in a chord. */
+  string: ViolinString | null;
+  finger: number | null;
+  position: number;
+}
+
+const STRINGS: ViolinString[] = ["G", "D", "A", "E"];
+
+function spelledName(note: Element): string {
+  const pitch = note.querySelector("pitch");
+  const step = pitch?.querySelector("step")?.textContent?.trim() ?? "";
+  const alter = Math.round(Number(pitch?.querySelector("alter")?.textContent ?? 0));
+  const octave = pitch?.querySelector("octave")?.textContent?.trim() ?? "";
+  return `${step}${alter > 0 ? "#".repeat(alter) : "b".repeat(-alter)}${octave}`;
+}
+
+/** Where a written finger stops this pitch: on the suggested string if it can, else on the nearest one that can. */
+function placeFinger(midi: number, finger: number, near: ViolinString): { string: ViolinString; position: number } | null {
+  const order = [...STRINGS].sort((a, b) => Math.abs(STRINGS.indexOf(a) - STRINGS.indexOf(near)) - Math.abs(STRINGS.indexOf(b) - STRINGS.indexOf(near)));
+  for (const s of order) {
+    const hit = fingeringsOnString(s, midi).find((w) => w.finger === finger);
+    if (hit) return { string: s, position: hit.position };
+  }
+  return null;
+}
+
+/**
+ * Where every note of a violin part is played: the suggested string, finger and position,
+ * moved to follow a finger written in the file or by the user. Tied continuations repeat their note.
+ */
+export function notePlacements(xml: string, marks: Record<string, NoteMarks>): Map<string, NotePlacement> {
+  const doc = parse(xml);
+  const out = new Map<string, NotePlacement>();
+
+  for (const part of Array.from(doc.querySelectorAll("part"))) {
+    const all = Array.from(part.querySelectorAll("note[id]"));
+    const targets: { note: Element; midi: number }[] = [];
+    for (const note of all) {
+      if (note.querySelector(":scope > rest") || note.querySelector(":scope > chord") || isTieContinuation(note)) continue;
+      const midi = midiOf(note);
+      if (midi != null) targets.push({ note, midi });
+    }
+    const suggestions = suggestFingerings(targets.map((t) => t.midi));
+    const placed = new Map<Element, NotePlacement>();
+    targets.forEach(({ note, midi }, i) => {
+      const s = suggestions[i];
+      const id = note.getAttribute("id")!;
+      const written = marks[id]?.finger ?? Number(note.querySelector("technical > fingering")?.textContent ?? NaN);
+      let place: NotePlacement = { midi, name: spelledName(note), string: s?.string ?? null, finger: s?.finger ?? null, position: s?.position ?? 1 };
+      if (s && Number.isInteger(written) && written !== s.finger) {
+        const moved = placeFinger(midi, written, s.string);
+        if (moved) place = { ...place, ...moved, finger: written };
+      }
+      placed.set(note, place);
+    });
+
+    let last: NotePlacement | null = null;
+    for (const note of all) {
+      const midi = midiOf(note);
+      if (midi == null) continue;
+      const own = placed.get(note);
+      if (own) last = own;
+      const place = own ?? (isTieContinuation(note) && last?.midi === midi ? last : { midi, name: spelledName(note), string: null, finger: null, position: 1 });
+      out.set(note.getAttribute("id")!, place);
+    }
+  }
+  return out;
 }
 
 /**

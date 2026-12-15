@@ -12,7 +12,8 @@ import { useMidiInput } from "@/hooks/useMidiInput";
 import { usePractice, type LoopRange } from "@/hooks/usePractice";
 import { usePracticeLog } from "@/hooks/usePracticeLog";
 import { useNotation } from "@/contexts/NotationContext";
-import { toNotationFull } from "@/lib/notation";
+import { stringToNotation, toNotationFull } from "@/lib/notation";
+import { playNote } from "@/lib/audio/preview";
 import { keySummary, type KeyVerdict } from "@/lib/practice/keys";
 import { buildTimeline, type Timeline, type TimelineNote } from "@/lib/practice/timeline";
 import type { MidiNoteEvent } from "@/lib/piano/midi";
@@ -26,9 +27,11 @@ import {
   extractPart,
   noteMidis,
   noteStaves,
+  notePlacements,
   readMetadata,
   readScoreFile,
   stampIds,
+  type NotePlacement,
   type ScoreMetadata,
 } from "@/lib/score/musicxml";
 import { keyName } from "@/lib/score/keys";
@@ -39,6 +42,7 @@ import { MidiThrough, soundMidiNote } from "./MidiThrough";
 import { PracticeControls, type Guide } from "./PracticeControls";
 import { InkLayer } from "./InkLayer";
 import { MarginNotes } from "./MarginNotes";
+import { NoteFinder, type FinderNote } from "./NoteFinder";
 import { FingerPopover, TextPopover } from "./NotePopover";
 import { ScoreScan } from "./ScoreScan";
 import { ScoreViewer } from "./ScoreViewer";
@@ -137,6 +141,9 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
   const [layout, setLayout] = useState<(ScoreLayout & { width: number }) | null>(null);
   const [mode, setMode] = useState<"annotate" | "practice">("annotate");
   const [timeline, setTimeline] = useState<Timeline | null>(null);
+  /** Practice on a violin score: the fingerboard panel, and the note it shows. */
+  const [finderOpen, setFinderOpen] = useState(true);
+  const [focusId, setFocusId] = useState<string | null>(null);
   const tp = useTranslations("Practice");
   const { notation } = useNotation();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -192,6 +199,22 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
     midisRef.current = { midis, staves };
   }, [midis, staves]);
 
+  const finderShown = !piano && mode === "practice" && finderOpen;
+  const placements = useMemo(() => {
+    if (!current || piano) return new Map<string, NotePlacement>();
+    try {
+      return notePlacements(current.xml, doc.notes);
+    } catch {
+      return new Map<string, NotePlacement>();
+    }
+  }, [current, doc.notes, piano]);
+  // The playback cursor moves the fingerboard's note along, but only while the panel is there to show it.
+  const followRef = useRef({ shown: false, focus: null as string | null });
+  useEffect(() => {
+    followRef.current.shown = finderShown;
+    followRef.current.focus = focusId;
+  }, [finderShown, focusId]);
+
   const onRendered = useCallback((container: HTMLDivElement, timemap: TimeMapEntry[]) => {
     const { suggested, marks } = decorationRef.current;
     decorate(container, suggested, marks);
@@ -213,8 +236,14 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
     playingIds.current = active.map((n) => n.id);
     for (const id of playingIds.current) container.querySelector(`[id="${id}"]`)?.classList.add("is-playing");
 
-    const cursor = cursorRef.current;
     const first = active[0];
+    const follow = followRef.current;
+    if (follow.shown && first && first.id !== follow.focus) {
+      follow.focus = first.id;
+      setFocusId(first.id);
+    }
+
+    const cursor = cursorRef.current;
     const head = first && lay?.notes.get(first.id);
     const staff = first && lay?.staves.get(first.measureId);
     if (!cursor) return;
@@ -317,6 +346,14 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
   function onScoreClick(e: MouseEvent<HTMLDivElement>) {
     if (mode === "practice" && layout) {
       const rect = e.currentTarget.getBoundingClientRect();
+      // With the fingerboard open, a tap on a notehead finds that note; anywhere else in a bar still sets the loop.
+      if (finderShown) {
+        const noteId = nearestNote(layout, e.clientX - rect.left, e.clientY - rect.top, 14);
+        if (noteId && placements.has(noteId)) {
+          focusNote(noteId);
+          return;
+        }
+      }
       const measureId = measureAt(layout, e.clientX - rect.left, e.clientY - rect.top);
       const i = measureId != null ? measureIndex.get(measureId) : undefined;
       if (i == null) return;
@@ -339,6 +376,12 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
     } else {
       setPopover({ kind: tool === "finger" ? "finger" : "text", noteId });
     }
+  }
+
+  function focusNote(noteId: string) {
+    setFocusId(noteId);
+    const midi = placements.get(noteId)?.midi;
+    if (midi != null && !practice.playing) void playNote(midi).catch(() => {});
   }
 
   function chooseTool(next: Tool) {
@@ -378,6 +421,25 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
   }
   const loopReach = reach(layout?.grand);
 
+  // The bar the fingerboard looks at: the focused note's, else the first looped bar.
+  const finderBar = (focusId && layout?.noteMeasure.get(focusId)) || (practice.loop && timeline?.measures[Math.min(practice.loop.from, practice.loop.to)]?.id) || null;
+  const finderNotes: FinderNote[] = [];
+  if (finderShown && finderBar && timeline) {
+    let previous: NotePlacement | undefined;
+    for (const n of timeline.notes) {
+      if (n.measureId !== finderBar) continue;
+      const place = placements.get(n.id);
+      // A tied continuation shares its note's placement: it is the same sound, not a new note to find.
+      if (!place || place === previous) continue;
+      previous = place;
+      finderNotes.push({ id: n.id, ...place });
+    }
+  }
+  const focusPlace = focusId ? placements.get(focusId) : undefined;
+  const finderFocus: FinderNote | null = focusId && focusPlace ? { id: focusId, ...focusPlace } : null;
+  const finderBarLabel = finderBar && layout ? tp("finder.bar", { n: layout.measureNumbers.get(finderBar) || String((measureIndex.get(finderBar) ?? 0) + 1) }) : null;
+  const focusAnchor = finderShown && !practice.playing && focusId ? layout?.notes.get(focusId) : undefined;
+
   const popoverAnchor = popover && layout?.notes.get(popover.noteId);
   const marginNumbers = new Map(
     [...doc.margin]
@@ -386,12 +448,13 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
   );
 
   return (
-    <div className="flex flex-1">
+    // From lg up the workspace fills the window under the site header (see `data-score-shell` in globals.css):
+    // the library, the score and the side panel each scroll on their own and the page itself never does.
+    <div data-score-shell className="flex flex-1 lg:min-h-0">
       {libraryOpen && (
         <aside
           aria-label={tl("title")}
-          // The list scrolls inside its own column, so a long library never makes the score page taller.
-          className="hidden w-[272px] shrink-0 flex-col gap-3 border-r px-5 py-5 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:self-start lg:overflow-x-hidden lg:overflow-y-auto"
+          className="hidden w-[272px] shrink-0 flex-col gap-3 border-r px-5 py-5 lg:flex lg:overflow-x-hidden lg:overflow-y-auto lg:overscroll-contain"
         >
           <div className="flex items-center gap-3">
             <h2 className="font-serif text-[26px] leading-none">{tl("title")}</h2>
@@ -406,7 +469,7 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
         </aside>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col lg:min-h-0">
         {/* One compact bar: what is open on the left, its facts and the tools on the right. */}
         <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1 border-b py-1.5 pr-4 pl-2 sm:pr-6 sm:pl-3">
           <div className="flex min-w-0 flex-[1_1_16rem] items-center gap-1.5">
@@ -568,11 +631,11 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
         {/* The engraving is laid out again whenever this column changes width (ScoreViewer watches it). */}
         <div
           className={cn(
-            "grid flex-1 grid-cols-[minmax(0,1fr)] content-start items-start gap-x-6 gap-y-5 px-3 pt-3 pb-8 sm:px-6",
-            marginOpen && "xl:grid-cols-[minmax(0,1fr)_280px]"
+            "grid flex-1 grid-cols-[minmax(0,1fr)] content-start items-start lg:min-h-0 lg:grid-rows-[minmax(0,1fr)] lg:content-stretch lg:items-stretch",
+            (marginOpen || finderShown) && "lg:grid-cols-[minmax(0,1fr)_260px] xl:grid-cols-[minmax(0,1fr)_280px]"
           )}
         >
-          <div className="flex min-w-0 flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-2 px-3 pt-3 pb-8 sm:px-6 lg:overflow-y-auto">
             <div className="border bg-sheet px-2 py-1 shadow-[0_1px_0_var(--border),0_22px_44px_-30px_oklch(21%_0.012_70/0.28)] sm:px-5 dark:shadow-none">
               {failed ? (
                 <p role="alert" className="py-16 text-center text-sm text-muted-foreground">
@@ -686,6 +749,18 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
                             </span>
                           );
                         })}
+                        {focusAnchor && (
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute rounded-full bg-annotation-soft ring-2 ring-annotation"
+                            style={{
+                              left: focusAnchor.x - 5,
+                              top: focusAnchor.y - 5,
+                              width: focusAnchor.w + 10,
+                              height: focusAnchor.h + 10,
+                            }}
+                          />
+                        )}
                         {popoverAnchor && (
                           <span
                             aria-hidden="true"
@@ -752,16 +827,31 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
             </div>
           </div>
 
-          {marginOpen && (
-            <div
-              id="margin-notes"
-              className="min-w-0 xl:sticky xl:top-3 xl:max-h-[calc(100dvh-7.5rem)] xl:overflow-y-auto"
-            >
-              <MarginNotes
-                notes={doc.margin}
-                onRemove={(id) => update((d) => ({ ...d, margin: d.margin.filter((n) => n.id !== id) }))}
-                onClose={() => setMarginPref(false)}
-              />
+          {(marginOpen || finderShown) && (
+            <div className="flex min-w-0 flex-col gap-4 px-3 pb-8 sm:px-6 lg:overflow-y-auto lg:overscroll-contain lg:pt-3 lg:pl-0">
+              {finderShown && (
+                <NoteFinder
+                  notes={finderNotes}
+                  focus={finderFocus}
+                  barLabel={finderBarLabel}
+                  live={practice.listening ? practice.live : null}
+                  noteName={(name) => toNotationFull(name, notation)}
+                  midiName={(m) => toNotationFull(midiName(m), notation)}
+                  stringName={(s) => stringToNotation(s, notation)}
+                  onFocus={focusNote}
+                  onListen={(m) => void playNote(m).catch(() => {})}
+                  onClose={() => setFinderOpen(false)}
+                />
+              )}
+              {marginOpen && (
+                <div id="margin-notes" className="min-w-0">
+                  <MarginNotes
+                    notes={doc.margin}
+                    onRemove={(id) => update((d) => ({ ...d, margin: d.margin.filter((n) => n.id !== id) }))}
+                    onClose={() => setMarginPref(false)}
+                  />
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -829,6 +919,8 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
               noteName={(midi) => toNotationFull(midiName(midi), notation)}
               accuracy={accuracy}
               keys={keys}
+              finder={piano ? undefined : finderOpen}
+              onFinder={piano ? undefined : setFinderOpen}
             >
               <Takes key={score.id} scoreId={score.id} bpm={practice.bpm} />
             </PracticeControls>

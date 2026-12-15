@@ -261,7 +261,19 @@
       "summary": "{percent} % de aciertos · {total, plural, one {# nota} other {# notas}} · {wrong, plural, one {# tecla errada} other {# teclas erradas}}",
       "legend": "Azul: a tiempo. Naranja con ‹ o ›: antes o después de tiempo. Rojo: no la tocaste. ✕: una tecla que no está en la partitura."
     },
-    "loopIdle": "Tocá un compás"
+    "loopIdle": "Tocá un compás",
+    "finder": {
+      "toggle": "Diapasón",
+      "toggleHint": "Mostrar dónde se toca cada nota en el violín",
+      "title": "En el diapasón",
+      "bar": "Compás {n}",
+      "close": "Ocultar el diapasón",
+      "empty": "Tocá una nota de la partitura o dale a reproducir: la nota que suena aparece acá.",
+      "notes": "Notas de este compás",
+      "unplaced": "Sin ubicación sugerida en el violín",
+      "heard": "Estás tocando {note}",
+      "hint": "Tocá una nota para ubicarla en el diapasón; tocá entre las notas para elegir compases del bucle."
+    }
   },
   "Volume": {
     "title": "Volumen general",
