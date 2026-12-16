@@ -214,15 +214,16 @@ export function NoteFinder({
                   type="button"
                   aria-pressed={focus?.id === n.id}
                   onClick={() => onFocus(n.id)}
+                  // A small two-line tile, like a column of tablature: the note, then the finger that plays it.
                   className={cn(
-                    "flex h-9 min-w-9 items-baseline justify-center gap-0.5 rounded-full border px-2 text-[13px] transition-colors",
-                    focus?.id === n.id ? "border-annotation bg-annotation text-sheet" : "hover:bg-accent"
+                    "flex min-h-11 min-w-10 flex-col items-center justify-center gap-0.5 rounded-md border px-1.5 py-1 transition-colors",
+                    focus?.id === n.id ? "border-annotation bg-annotation-soft text-annotation" : "hover:bg-accent"
                   )}
                 >
-                  {noteName(n.name)}
-                  {n.finger != null && (
-                    <span className={cn("font-mono text-[10px] leading-none", focus?.id === n.id ? "text-sheet/80" : "text-muted-foreground")}>{n.finger}</span>
-                  )}
+                  <span className="text-[13px] leading-none whitespace-nowrap">{noteName(n.name)}</span>
+                  <span className={cn("font-mono text-[10px] leading-none", focus?.id === n.id ? "text-annotation" : "text-muted-foreground")}>
+                    {n.finger ?? "·"}
+                  </span>
                 </button>
               </li>
             ))}
