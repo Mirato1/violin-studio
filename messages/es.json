@@ -297,7 +297,9 @@
       "emptyShort": "Tocá una nota de la partitura para ubicarla en el diapasón."
     },
     "read": "Leerla",
-    "readHint": "Nombrá las notas de esta obra en orden en Lectura, desde el compás del bucle"
+    "readHint": "Nombrá las notas de esta obra en orden en Lectura, desde el compás del bucle",
+    "more": "Más",
+    "less": "Menos"
   },
   "Volume": {
     "title": "Volumen general",

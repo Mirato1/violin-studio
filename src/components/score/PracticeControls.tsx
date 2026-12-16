@@ -1,8 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { BookOpenText, Columns4, Mic, MicOff, Pause, Play, Repeat, Square, Timer, TrendingUp, Volume2, VolumeX, X } from "lucide-react";
+import { BookOpenText, ChevronDown, Columns4, Ellipsis, Mic, MicOff, Pause, Play, Repeat, Square, Timer, TrendingUp, Volume2, VolumeX, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { LivePitch, LoopRange, Trainer } from "@/hooks/usePractice";
 import type { MicError } from "@/lib/practice/pitch";
@@ -109,6 +109,8 @@ export function PracticeControls({
   children?: ReactNode;
 }) {
   const t = useTranslations("Practice");
+  /** Phones: whether the secondary controls are unfolded. */
+  const [more, setMore] = useState(false);
   const sharp = live && live.cents > 10;
   const flat = live && live.cents < -10;
   // A piano ledge also holds the hand selector: two well-known toggles go down to their icon to keep one row.
@@ -180,6 +182,19 @@ export function PracticeControls({
         )}
       </div>
 
+      {/* On a phone only the transport, the tempo and the loop stay out; the rest folds behind "More". */}
+      <button
+        type="button"
+        onClick={() => setMore((v) => !v)}
+        aria-expanded={more}
+        aria-controls="ledge-more"
+        className={cn(chip(more), "sm:hidden")}
+      >
+        {more ? <ChevronDown className="size-4" aria-hidden="true" /> : <Ellipsis className="size-4" aria-hidden="true" />}
+        {t(more ? "less" : "more")}
+      </button>
+
+      <div id="ledge-more" className={cn("contents", !more && "max-sm:hidden")}>
       <div className="flex items-center gap-1.5">
         <button
           type="button"
@@ -271,8 +286,10 @@ export function PracticeControls({
           {t("finder.toggle")}
         </button>
       )}
+      </div>
 
-      <div className="ml-auto flex flex-wrap items-center gap-x-2 gap-y-1.5">
+      {/* Listening back; while the microphone listens its reading stays in sight on a phone too. */}
+      <div className={cn("ml-auto flex flex-wrap items-center gap-x-2 gap-y-1.5", !more && !listening && "max-sm:hidden")}>
         {onListen && (
           <div className="flex items-center gap-3">
             <button type="button" aria-pressed={listening} onClick={onListen} className={chip(listening)}>

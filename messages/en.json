@@ -297,7 +297,9 @@
       "emptyShort": "Tap a note on the score to find it on the fingerboard."
     },
     "read": "Read it",
-    "readHint": "Name the notes of this piece in order in Reading, from the looped bar"
+    "readHint": "Name the notes of this piece in order in Reading, from the looped bar",
+    "more": "More",
+    "less": "Less"
   },
   "Volume": {
     "title": "Master volume",
