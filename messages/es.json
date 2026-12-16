@@ -392,7 +392,32 @@
       "again": "Leerla otra vez"
     },
     "practising": "Estás practicando",
-    "toDeck": "Se agregó a tus Notas sueltas para repasar"
+    "toDeck": "Se agregó a tus Notas sueltas para repasar",
+    "answerBy": {
+      "label": "Cómo responder",
+      "buttons": "Botones",
+      "play": "Tocando"
+    },
+    "clock": {
+      "label": "Contrarreloj",
+      "hint": "Cada nota marcada tiene unos segundos; si se acaban, cuenta como fallada",
+      "seconds": "Segundos por nota",
+      "perNote": "{s} s"
+    },
+    "timeUp": "Se acabó el tiempo",
+    "skipped": "La salteaste",
+    "playedWrong": "Primero tocaste {answer}",
+    "byEar": {
+      "play": "Tocá la nota marcada en el violín y sostenela.",
+      "playSequence": "Tocá las notas marcadas en orden, sosteniendo cada una.",
+      "heardWrong": "Eso fue {note}: seguí buscando.",
+      "skip": "No sé, mostrame"
+    },
+    "micError": {
+      "unsupported": "El micrófono necesita HTTPS (o localhost) y un navegador compatible.",
+      "denied": "Permiso de micrófono denegado.",
+      "failed": "No se pudo abrir el micrófono."
+    }
   },
   "Tools": {
     "title": "Herramientas",

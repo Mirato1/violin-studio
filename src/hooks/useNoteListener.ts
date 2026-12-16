@@ -16,8 +16,18 @@ const HOLD_MS = 350;
  * Listens through the microphone for a specific note.
  * Reports `correct` once the expected pitch (exact octave, within ±50 cents) is held,
  * or `wrong` when a different note is held.
+ *
+ * `round` starts a new listening round even when the expected note is the same as before
+ * (a repeated note in a melody); `onResult` hears every correct or wrong note as it is decided.
  */
-export function useNoteListener(expectedMidi: number | null) {
+export function useNoteListener(
+  expectedMidi: number | null,
+  { round, onResult }: { round?: string | number; onResult?: (result: ListenResult) => void } = {}
+) {
+  const onResultRef = useRef(onResult);
+  useEffect(() => {
+    onResultRef.current = onResult;
+  });
   const listenerRef = useRef<PitchListener | null>(null);
   const [enabled, setEnabled] = useState(false);
   const [error, setError] = useState<MicError | null>(null);
@@ -69,13 +79,17 @@ export function useNoteListener(expectedMidi: number | null) {
         if (now - held.since >= HOLD_MS) {
           if (note === expectedMidi) {
             done = true;
-            setResult({ kind: "correct", cents, elapsedMs: now - startedAt, attempts });
+            const correct: ListenResult = { kind: "correct", cents, elapsedMs: now - startedAt, attempts };
+            setResult(correct);
+            onResultRef.current?.(correct);
             return;
           }
           if (lastReported !== note) {
             lastReported = note;
             attempts++;
-            setResult({ kind: "wrong", heard: note, cents });
+            const wrong: ListenResult = { kind: "wrong", heard: note, cents };
+            setResult(wrong);
+            onResultRef.current?.(wrong);
           }
         } else if (lastReported == null) {
           setResult({ kind: "listening", heard: note, cents });
@@ -90,7 +104,7 @@ export function useNoteListener(expectedMidi: number | null) {
       cancelAnimationFrame(frame);
       setResult({ kind: "idle" });
     };
-  }, [enabled, expectedMidi]);
+  }, [enabled, expectedMidi, round]);
 
   return { enabled, enable, disable, error, result };
 }

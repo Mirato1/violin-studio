@@ -280,3 +280,13 @@
   --section: oklch(var(--section-l) var(--section-c) var(--section-h));
   --section-soft: oklch(var(--section-l) var(--section-c) var(--section-h) / 0.12);
 }
+
+/* Reading against the clock: the bar under the excerpt empties over the time given to each note. */
+@keyframes countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}

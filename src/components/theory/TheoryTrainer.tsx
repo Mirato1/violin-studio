@@ -7,6 +7,7 @@ import {
   Check,
   Hand,
   Keyboard,
+  Mic,
   LoaderCircle,
   Minus,
   Music,
@@ -14,6 +15,7 @@ import {
   Play,
   Plus,
   Target,
+  Timer,
   Volume2,
   X,
   type LucideIcon,
@@ -24,7 +26,9 @@ import { findCatalogEntry } from "@/data/catalog";
 import { VIOLIN_NOTES, findNoteByMidi } from "@/data/violinNotes";
 import { useNotation } from "@/contexts/NotationContext";
 import { usePractice } from "@/hooks/usePractice";
+import { useNoteListener, type ListenResult } from "@/hooks/useNoteListener";
 import { stringToNotation, toNotation } from "@/lib/notation";
+import { spell } from "@/lib/violin/spelling";
 import { playNote } from "@/lib/audio/preview";
 import { buildTimeline, type Timeline, type TimelineNote } from "@/lib/practice/timeline";
 import { keyName } from "@/lib/score/keys";
@@ -103,16 +107,24 @@ function deckCardFor(n: QuizNote): string | null {
 
 const accSymbol = (alter: number) => (alter === 1 ? "♯" : alter === -1 ? "♭" : "");
 
+/** Seconds per note to choose from against the clock. */
+const TIME_LIMITS = [2, 4, 6] as const;
+
 interface Settings {
   pieceId: string;
   length: 1 | typeof SEQUENCE_LENGTH;
   withAccidentals: boolean;
   /** Read the whole piece in order, bar by bar, instead of random stretches. */
   walk: boolean;
+  /** Answer by playing the note on the violin (the microphone listens) instead of the pad. */
+  byEar: boolean;
+  /** Against the clock: each marked note must be answered within `seconds`. */
+  timed: boolean;
+  seconds: (typeof TIME_LIMITS)[number];
 }
 
 function loadSettings(fallbackId: string): Settings {
-  const defaults: Settings = { pieceId: fallbackId, length: 1, withAccidentals: true, walk: false };
+  const defaults: Settings = { pieceId: fallbackId, length: 1, withAccidentals: true, walk: false, byEar: false, timed: false, seconds: 4 };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     return raw ? { ...defaults, ...JSON.parse(raw) } : defaults;
@@ -172,7 +184,7 @@ export function TheoryTrainer({
   const locale = useLocale() as Locale;
   const { notation } = useNotation();
 
-  const [settings, setSettings] = useState<Settings>(() => ({ pieceId: pieces[0]?.id ?? "", length: 1, withAccidentals: true, walk: false }));
+  const [settings, setSettings] = useState<Settings>(() => ({ pieceId: pieces[0]?.id ?? "", length: 1, withAccidentals: true, walk: false, byEar: false, timed: false, seconds: 4 }));
   const [walk, setWalk] = useState<Record<string, number>>({});
   const walkPos = walk[settings.pieceId] ?? 0;
   const [loaded, setLoaded] = useState<{ id: string; xml: string; facts: ScoreFacts } | null>(null);
@@ -365,19 +377,24 @@ export function TheoryTrainer({
     [notation]
   );
 
-  const submit = useCallback(
-    (step: Letter) => {
+  /** A wrong note held on the violin before the right one, for the note being asked. */
+  const missRef = useRef<number | null>(null);
+
+  /** Settle the note under the cursor, however it was answered (pad, violin, clock or skipped). */
+  const record = useCallback(
+    (answer: Answer) => {
       if (!question || done) return;
       const note = question.notes[cursor];
-      const answer: Answer = { step, alter: settings.withAccidentals ? accidental : note.alter };
       const next = [...answers, answer];
       setAnswers(next);
+      missRef.current = null;
       // A note misread in a piece goes back to the single-note cards, due right away.
       const card = !isCorrect(note, answer, settings.withAccidentals) && deckCardFor(note);
       if (card) void fetch("/api/flashcards", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lapse: card }) }).catch(() => {});
       setAccidental(0);
       setPreview(null);
-      void playNote(note.midi, 0.7).catch(() => {});
+      // Sound it, except while the microphone listens: it would hear the app instead of the violin.
+      if (!settings.byEar) void playNote(note.midi, 0.7).catch(() => {});
 
       if (next.length === question.notes.length) {
         const rights = question.notes.filter((n, i) => isCorrect(n, next[i], settings.withAccidentals)).length;
@@ -388,8 +405,47 @@ export function TheoryTrainer({
         });
       }
     },
-    [question, done, cursor, answers, accidental, settings.withAccidentals]
+    [question, done, cursor, answers, settings.withAccidentals, settings.byEar]
   );
+
+  const submit = useCallback(
+    (step: Letter) => {
+      if (!question || done) return;
+      record({ step, alter: settings.withAccidentals ? accidental : question.notes[cursor].alter });
+    },
+    [question, done, cursor, accidental, settings.withAccidentals, record]
+  );
+
+  // Answering on the violin: the marked note must be held in tune at its octave. A wrong note held first
+  // is remembered (it makes the answer wrong) and the reader keeps going until the right one sounds.
+  // The note just played may still ring as the next one is asked: that is not a wrong answer.
+  const expected = settings.byEar && question && !done && !practice.playing ? question.notes[cursor] : null;
+  const previousMidi = question && cursor > 0 ? question.notes[cursor - 1].midi : null;
+  const onHeard = (result: ListenResult) => {
+    if (!expected) return;
+    if (result.kind === "wrong") {
+      if (result.heard !== previousMidi && missRef.current == null) missRef.current = result.heard;
+      return;
+    }
+    if (result.kind === "correct") record({ step: expected.step, alter: expected.alter, heard: missRef.current ?? expected.midi });
+  };
+  const listener = useNoteListener(expected?.midi ?? null, { round: expected ? `${expected.id}-${cursor}` : undefined, onResult: onHeard });
+  const { enable: enableMic, disable: disableMic } = listener;
+  useEffect(() => {
+    if (settings.byEar) void enableMic();
+    else disableMic();
+  }, [settings.byEar, enableMic, disableMic]);
+
+  // Against the clock (when switched on): each marked note has a few seconds before it counts as missed.
+  const timerOn = settings.timed && !!question && !done && !practice.playing;
+  useEffect(() => {
+    if (!timerOn) return;
+    const id = setTimeout(() => {
+      const note = question!.notes[cursor];
+      record({ step: note.step, alter: note.alter, missed: "time" });
+    }, settings.seconds * 1000);
+    return () => clearTimeout(id);
+  }, [timerOn, question, cursor, settings.seconds, record]);
 
   const listen = useCallback(() => {
     question?.notes.forEach((n, i) => setTimeout(() => void playNote(n.midi, 0.55).catch(() => {}), i * 520));
@@ -408,6 +464,8 @@ export function TheoryTrainer({
         }
         return;
       }
+      // Answering on the violin: the pad's keys stay quiet.
+      if (settings.byEar) return;
       const digit = Number(e.key);
       if (digit >= 1 && digit <= 7) return submit(LETTERS[digit - 1]);
       if (notation === "abc" && /^[a-g]$/i.test(e.key)) return submit(e.key.toUpperCase() as Letter);
@@ -418,7 +476,7 @@ export function TheoryTrainer({
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [done, goNext, submit, notation, settings.withAccidentals, togglePlayback]);
+  }, [done, goNext, submit, notation, settings.withAccidentals, settings.byEar, togglePlayback]);
 
   const onRendered = (container: HTMLDivElement, timemap: TimeMapEntry[]) => {
     const smaller = smallerScale(container, scale);
@@ -431,6 +489,11 @@ export function TheoryTrainer({
   };
 
   const facts = current?.facts;
+  /** A pitch heard on the violin, spelled for this key, with its octave (a wrong octave is a wrong note). */
+  const heardLabel = (midi: number) => {
+    const s = spell(midi, (facts?.keyFifths ?? 0) < 0);
+    return `${noteLabel(s.display[0] as Letter, s.accidental === "sharp" ? 1 : s.accidental === "flat" ? -1 : 0)}${s.octave}`;
+  };
   const keyLetters = facts ? keySignatureLetters(facts.keyFifths) : [];
   const keyAcc = facts && facts.keyFifths < 0 ? -1 : 1;
   const keyLabel = facts ? keyName(facts.keyFifths, facts.mode, locale) : null;
@@ -462,7 +525,12 @@ export function TheoryTrainer({
       if (results[i] == null) return;
       const a = answers[i];
       if (results[i] === false) {
-        dots.push({ key: `w${i}`, midi: guessMidi(a.step, a.alter, n.midi), label: noteLabel(a.step, a.alter), tone: "wrong" });
+        // A missed note has no wrong guess to show; a played one is drawn where it was actually played.
+        if (!a.missed) {
+          const midi = a.heard ?? guessMidi(a.step, a.alter, n.midi);
+          const label = a.heard != null ? heardLabel(a.heard) : noteLabel(a.step, a.alter);
+          dots.push({ key: `w${i}`, midi, label, tone: "wrong" });
+        }
       }
       dots.push({ key: `a${i}`, midi: n.midi, label: noteLabel(n.step, n.alter), tone: "answer", index: multi ? i + 1 : undefined });
     });
@@ -520,6 +588,54 @@ export function TheoryTrainer({
             <span aria-hidden="true" className="font-serif text-base leading-none">♯♭</span>
             {t("accidentals")}
           </button>
+
+          <div role="radiogroup" aria-label={t("answerBy.label")} className="flex rounded-full border p-0.5">
+            {([false, true] as const).map((byEar) => (
+              <button
+                key={String(byEar)}
+                type="button"
+                role="radio"
+                aria-checked={settings.byEar === byEar}
+                onClick={() => update({ byEar })}
+                className={cn(segment(settings.byEar === byEar), "flex items-center gap-1.5")}
+              >
+                {byEar ? <Mic className="size-3.5" aria-hidden="true" /> : <Keyboard className="size-3.5" aria-hidden="true" />}
+                {t(byEar ? "answerBy.play" : "answerBy.buttons")}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              aria-pressed={settings.timed}
+              onClick={() => update({ timed: !settings.timed })}
+              title={t("clock.hint")}
+              className={cn(
+                "flex h-10 items-center gap-2 rounded-full border px-4 text-[13px] transition-colors",
+                settings.timed ? "border-annotation bg-annotation-soft text-annotation" : "text-muted-foreground hover:bg-accent"
+              )}
+            >
+              <Timer className="size-4" aria-hidden="true" />
+              {t("clock.label")}
+            </button>
+            {settings.timed && (
+              <div role="radiogroup" aria-label={t("clock.seconds")} className="flex rounded-full border p-0.5">
+                {TIME_LIMITS.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    role="radio"
+                    aria-checked={settings.seconds === s}
+                    onClick={() => update({ seconds: s })}
+                    className={cn(segment(settings.seconds === s), "px-3 font-mono")}
+                  >
+                    {t("clock.perNote", { s })}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
           <div role="group" aria-label={t("playback")} className="ml-auto flex items-center gap-1">
             <button
@@ -640,7 +756,40 @@ export function TheoryTrainer({
           </ScoreViewer>
         )}
 
-        {question && !done && (
+        {timerOn && (
+          // Restarts for every note: the key changes with the note being asked.
+          <div key={`${question!.notes[cursor].id}-${cursor}`} aria-hidden="true" className="-mt-2 h-1 overflow-hidden rounded-full bg-warn/15">
+            <div className="h-full origin-left rounded-full bg-warn" style={{ animation: `countdown ${settings.seconds}s linear forwards` }} />
+          </div>
+        )}
+
+        {question && !done && settings.byEar && (
+          <div role="status" className="flex flex-col items-center gap-2 border-t pt-4 text-sm">
+            <span className="flex size-12 items-center justify-center rounded-full bg-annotation-soft text-annotation motion-safe:animate-pulse">
+              <Mic className="size-5" aria-hidden="true" />
+            </span>
+            <span className="text-base">{t(question.notes.length > 1 ? "byEar.playSequence" : "byEar.play")}</span>
+            {listener.error ? (
+              <span role="alert" className="text-destructive">{t(`micError.${listener.error}`)}</span>
+            ) : listener.result.kind === "wrong" && listener.result.heard !== previousMidi ? (
+              <span className="text-warn">{t("byEar.heardWrong", { note: heardLabel(listener.result.heard) })}</span>
+            ) : listener.result.kind === "listening" && listener.result.heard != null ? (
+              <span className="font-mono text-xs text-muted-foreground">{heardLabel(listener.result.heard)}</span>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => {
+                const note = question.notes[cursor];
+                record({ step: note.step, alter: note.alter, missed: "skip" });
+              }}
+              className="min-h-11 px-3 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              {t("byEar.skip")}
+            </button>
+          </div>
+        )}
+
+        {question && !done && !settings.byEar && (
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3 border-t pt-4">
             {settings.withAccidentals && (
               <div role="radiogroup" aria-label={t("accidentalLabel")} className="flex gap-1.5">
@@ -710,7 +859,13 @@ export function TheoryTrainer({
                         <span className="text-sm">
                           {ok
                             ? t("correct")
-                            : t("wrong", { answer: noteLabel(answers[i].step, settings.withAccidentals ? answers[i].alter : 0) })}
+                            : answers[i].missed === "time"
+                              ? t("timeUp")
+                              : answers[i].missed === "skip"
+                                ? t("skipped")
+                                : answers[i].heard != null
+                                  ? t("playedWrong", { answer: heardLabel(answers[i].heard!) })
+                                  : t("wrong", { answer: noteLabel(answers[i].step, settings.withAccidentals ? answers[i].alter : 0) })}
                         </span>
                       </p>
                       {reason && <p className="text-sm text-muted-foreground">{reason}</p>}

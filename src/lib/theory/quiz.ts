@@ -258,8 +258,14 @@ export function walkQuestion(facts: ScoreFacts, start: number): Question | null 
 export interface Answer {
   step: Letter;
   alter: Alter;
+  /** Answered on the violin: the first pitch held (MIDI), so a wrong octave is a wrong note. */
+  heard?: number;
+  /** Not answered: the time ran out, or the reader skipped it. */
+  missed?: "time" | "skip";
 }
 
 export function isCorrect(note: QuizNote, answer: Answer, withAccidentals: boolean) {
+  if (answer.missed) return false;
+  if (answer.heard != null) return answer.heard === note.midi;
   return note.step === answer.step && (!withAccidentals || note.alter === answer.alter);
 }

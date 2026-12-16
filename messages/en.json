@@ -392,7 +392,32 @@
       "again": "Read it again"
     },
     "practising": "You’re practising",
-    "toDeck": "Added to your single-note cards to review"
+    "toDeck": "Added to your single-note cards to review",
+    "answerBy": {
+      "label": "How to answer",
+      "buttons": "Buttons",
+      "play": "Playing"
+    },
+    "clock": {
+      "label": "Against the clock",
+      "hint": "Each marked note has a few seconds; when they run out it counts as missed",
+      "seconds": "Seconds per note",
+      "perNote": "{s} s"
+    },
+    "timeUp": "Time ran out",
+    "skipped": "Skipped",
+    "playedWrong": "You played {answer} first",
+    "byEar": {
+      "play": "Play the marked note on the violin and hold it.",
+      "playSequence": "Play the marked notes in order, holding each one.",
+      "heardWrong": "That was {note}: keep looking.",
+      "skip": "I don’t know, show me"
+    },
+    "micError": {
+      "unsupported": "The microphone needs HTTPS (or localhost) and a supported browser.",
+      "denied": "Microphone permission denied.",
+      "failed": "Couldn’t open the microphone."
+    }
   },
   "Tools": {
     "title": "Tools",
