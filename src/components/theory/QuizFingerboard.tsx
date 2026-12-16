@@ -21,7 +21,8 @@ const xAt = (n: number) => NUT + LENGTH * (1 - 2 ** (-n / 12));
 const stopX = (n: number) => (n === 0 ? NUT - 22 : (xAt(n - 1) + xAt(n)) / 2);
 const stringY = (s: ViolinString) => TOP + STRINGS_TOP_DOWN.indexOf(s) * GAP;
 
-export type DotTone = "answer" | "wrong" | "preview" | "playing";
+/** Quiz states, then how firmly a note is known (the progress heat map). */
+export type DotTone = "answer" | "wrong" | "preview" | "playing" | "solid" | "shaky" | "weak";
 
 export interface FingerboardDot {
   key: string;
@@ -30,6 +31,8 @@ export interface FingerboardDot {
   tone: DotTone;
   /** Small number shown next to the dot (order within a sequence). */
   index?: number;
+  /** The string it is played on, when it is not the usual one for the pitch. */
+  string?: ViolinString;
 }
 
 /**
@@ -47,7 +50,7 @@ export function QuizFingerboard({
 }) {
   const placed = dots
     .map((d) => {
-      const note = findNoteByMidi(d.midi);
+      const note = findNoteByMidi(d.midi, undefined, d.string);
       if (!note) return null;
       const semis = d.midi - OPEN_MIDI[note.string];
       if (semis < 0 || semis > SEMITONES) return null;
@@ -86,7 +89,10 @@ export function QuizFingerboard({
               d.tone === "answer" && "fill-annotation",
               d.tone === "playing" && "fill-foreground",
               d.tone === "wrong" && "fill-none stroke-destructive",
-              d.tone === "preview" && "fill-none stroke-annotation"
+              d.tone === "preview" && "fill-none stroke-annotation",
+              d.tone === "solid" && "fill-annotation-soft stroke-annotation",
+              d.tone === "shaky" && "fill-sheet stroke-warn",
+              d.tone === "weak" && "fill-destructive stroke-destructive"
             )}
             strokeWidth={2}
             strokeDasharray={d.tone === "preview" ? "3 3" : undefined}
@@ -97,7 +103,13 @@ export function QuizFingerboard({
             textAnchor="middle"
             className={cn(
               "text-[10px] font-medium",
-              d.tone === "answer" || d.tone === "playing" ? "fill-primary-foreground" : d.tone === "wrong" ? "fill-destructive" : "fill-annotation"
+              d.tone === "answer" || d.tone === "playing" || d.tone === "weak"
+                ? "fill-primary-foreground"
+                : d.tone === "wrong"
+                  ? "fill-destructive"
+                  : d.tone === "shaky"
+                    ? "fill-warn"
+                    : "fill-annotation"
             )}
           >
             {d.label}

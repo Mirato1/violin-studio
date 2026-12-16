@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { PlanPanel } from "./PlanPanel";
 import { RecordingsPanel } from "./RecordingsPanel";
 import { RoutinePanel } from "./RoutinePanel";
+import { WeakNotesPanel } from "./WeakNotesPanel";
 import { Help, IconTile, dayKey, type Change } from "./parts";
 
 const CHART_DAYS = 14;
@@ -195,6 +196,7 @@ export function ProgressDashboard({ doc, today, change }: { doc: JournalDoc; tod
       <PlanPanel doc={doc} change={change} instrument={instrument} onInstrument={setInstrument} className="self-start" />
 
       <div className="grid min-w-0 content-start gap-4">
+        <WeakNotesPanel className="self-start" />
         <RoutinePanel instrument={instrument} className="self-start" />
         <RecordingsPanel doc={doc} change={change} today={today} className="self-start" />
       </div>

@@ -647,7 +647,27 @@
     "howToUse": "Cómo se usa",
     "retry": "Reintentar",
     "unavailableTitle": "El diario no está disponible",
-    "unavailableHint": "Tus sesiones, los hitos del plan y las grabaciones se guardan en el almacenamiento de la app, que ahora no responde. No se perdió nada: cuando vuelva, aparece todo acá. Mientras tanto, la rutina diaria sigue a mano."
+    "unavailableHint": "Tus sesiones, los hitos del plan y las grabaciones se guardan en el almacenamiento de la app, que ahora no responde. No se perdió nada: cuando vuelva, aparece todo acá. Mientras tanto, la rutina diaria sigue a mano.",
+    "weak": {
+      "title": "Notas que más te cuestan",
+      "loading": "Leyendo tus tarjetas…",
+      "empty": "Todavía no hay nada: respondé algunas tarjetas de Notas sueltas en Lectura y las notas que te cuesten aparecen en el diapasón.",
+      "start": "Ir a Lectura",
+      "map": "Diapasón coloreado según qué tan bien sabés cada nota",
+      "tone": {
+        "weak": "{count, plural, one {# floja} other {# flojas}}",
+        "shaky": "{count, plural, one {# a medias} other {# a medias}}",
+        "solid": "{count, plural, one {# firme} other {# firmes}}"
+      },
+      "weakest": "Las más flojas",
+      "where": "Cuerda {string}, {finger, select, 0 {al aire} other {dedo {finger}}}",
+      "right": "{right}/{total} bien",
+      "fromPieces": "fallada en una obra",
+      "allSolid": "Todas las notas que practicaste están firmes. Ampliá el mazo (más cuerdas o posiciones) para seguir creciendo.",
+      "review": "Repasarlas",
+      "howTitle": "Cómo se calcula",
+      "how": "Cada tarjeta recuerda cómo la respondés: un error, una respuesta lenta o una nota mal leída en una obra la vuelve más difícil y hace que vuelva antes. En rojo, las que más fallás; en naranja, las que todavía te cuestan; en azul, las que ya sabés. Al repasar en Lectura salen primero las flojas."
+    }
   },
   "Plan": {
     "title": "Plan de 3 meses",

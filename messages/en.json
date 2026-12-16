@@ -647,7 +647,27 @@
     "howToUse": "How to use",
     "retry": "Try again",
     "unavailableTitle": "The journal is not available",
-    "unavailableHint": "Your sessions, the plan milestones and the recordings are kept in the app's storage, which is not answering right now. Nothing was lost: when it is back, everything shows up here. Meanwhile, the daily routine is still at hand."
+    "unavailableHint": "Your sessions, the plan milestones and the recordings are kept in the app's storage, which is not answering right now. Nothing was lost: when it is back, everything shows up here. Meanwhile, the daily routine is still at hand.",
+    "weak": {
+      "title": "Notes that trip you up",
+      "loading": "Reading your cards…",
+      "empty": "Nothing here yet: answer some single-note cards in Reading and the notes you find hard will show up on the fingerboard.",
+      "start": "Go to Reading",
+      "map": "Fingerboard coloured by how well each note is known",
+      "tone": {
+        "weak": "{count, plural, one {# weak} other {# weak}}",
+        "shaky": "{count, plural, one {# shaky} other {# shaky}}",
+        "solid": "{count, plural, one {# solid} other {# solid}}"
+      },
+      "weakest": "Weakest",
+      "where": "{string} string, {finger, select, 0 {open} other {finger {finger}}}",
+      "right": "{right}/{total} right",
+      "fromPieces": "missed in a piece",
+      "allSolid": "Every note you have practised is solid. Widen the deck (more strings or positions) to keep growing.",
+      "review": "Review them",
+      "howTitle": "How it is worked out",
+      "how": "Each card remembers how you answer it: a miss, a slow answer or a note misread while reading a piece makes it harder and brings it back sooner. Red notes are the ones you miss most; orange, the ones that still cost you; blue, the ones you know. Reviewing in Reading picks the weak ones first."
+    }
   },
   "Plan": {
     "title": "Three-month plan",
