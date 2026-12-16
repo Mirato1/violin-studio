@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Columns4, Mic, MicOff, Pause, Play, Repeat, Square, Timer, TrendingUp, Volume2, VolumeX, X } from "lucide-react";
+import Link from "next/link";
+import { BookOpenText, Columns4, Mic, MicOff, Pause, Play, Repeat, Square, Timer, TrendingUp, Volume2, VolumeX, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { LivePitch, LoopRange, Trainer } from "@/hooks/usePractice";
 import type { MicError } from "@/lib/practice/pitch";
@@ -64,6 +65,7 @@ export function PracticeControls({
   keys,
   finder,
   onFinder,
+  readHref,
   children,
 }: {
   playing: boolean;
@@ -101,6 +103,8 @@ export function PracticeControls({
   /** Violin scores: the panel that shows where a note is played. */
   finder?: boolean;
   onFinder?: (on: boolean) => void;
+  /** Violin pieces: the reading drill on this piece, from the looped bar. */
+  readHref?: string;
   /** Extra controls at the end of the ledge (the recorder). */
   children?: ReactNode;
 }) {
@@ -252,6 +256,13 @@ export function PracticeControls({
           {reference ? <Volume2 className="size-4" aria-hidden="true" /> : <VolumeX className="size-4" aria-hidden="true" />}
           {t("reference")}
         </button>
+      )}
+
+      {readHref && (
+        <Link href={readHref} title={t("readHint")} className={chip(false)}>
+          <BookOpenText className="size-4" aria-hidden="true" />
+          {t("read")}
+        </Link>
       )}
 
       {onFinder && (

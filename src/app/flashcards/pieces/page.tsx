@@ -6,6 +6,7 @@ import { ReadingTabs } from "@/components/flashcards/ReadingTabs";
 import { TheoryTrainer, type TheoryPiece } from "@/components/theory/TheoryTrainer";
 import { keyName } from "@/lib/score/keys";
 import { scores } from "@/lib/scores/repository";
+import { journal } from "@/lib/journal/repository";
 import type { Locale } from "@/i18n/config";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,7 +14,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${t("title")} · Violin Studio` };
 }
 
-export default async function ReadPiecesPage() {
+type Props = { searchParams: Promise<{ [key: string]: string | string[] | undefined }> };
+
+export default async function ReadPiecesPage({ searchParams }: Props) {
   const t = await getTranslations("Flashcards.pieces");
   const locale = (await getLocale()) as Locale;
 
@@ -40,12 +43,29 @@ export default async function ReadPiecesPage() {
     // Storage unreachable: the catalog is enough to practise.
   }
 
+  const pieces = [...catalog, ...mine];
+
+  // The pieces practised lately (the journal logs every sitting at a score), most recent first.
+  let practising: string[] = [];
+  try {
+    const sessions = [...(await journal.get()).sessions].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+    practising = [...new Set(sessions.map((s) => s.scoreId))].filter((id) => pieces.some((p) => p.id === id));
+  } catch {
+    // No journal: the reader just picks a piece.
+  }
+
+  // Opened from a score (`?piece=…&bar=…`): read that piece in order from that bar.
+  const query = await searchParams;
+  const piece = typeof query.piece === "string" ? query.piece : null;
+  const bar = Number(query.bar);
+  const start = piece && pieces.some((p) => p.id === piece) ? { pieceId: piece, bar: Number.isInteger(bar) && bar >= 0 ? bar : 0 } : null;
+
   return (
     <PageShell section="reading">
       <PageHeader title={t("title")} description={t("description")}>
         <ReadingTabs />
       </PageHeader>
-      <TheoryTrainer pieces={[...catalog, ...mine]} />
+      <TheoryTrainer key={start ? `${start.pieceId}-${start.bar}` : "pieces"} pieces={pieces} practising={practising} start={start} />
     </PageShell>
   );
 }

@@ -292,7 +292,9 @@
       "unplaced": "Sin ubicación sugerida en el violín",
       "heard": "Estás tocando {note}",
       "hint": "Tocá una nota para ubicarla en el diapasón; tocá entre las notas para elegir compases del bucle."
-    }
+    },
+    "read": "Leerla",
+    "readHint": "Nombrá las notas de esta obra en orden en Lectura, desde el compás del bucle"
   },
   "Volume": {
     "title": "Volumen general",
@@ -388,7 +390,9 @@
       "done": "¡Leíste la obra entera!",
       "doneHint": "Cada nota, en orden, del primer compás al último.",
       "again": "Leerla otra vez"
-    }
+    },
+    "practising": "Estás practicando",
+    "toDeck": "Se agregó a tus Notas sueltas para repasar"
   },
   "Tools": {
     "title": "Herramientas",

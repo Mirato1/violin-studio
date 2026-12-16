@@ -292,7 +292,9 @@
       "unplaced": "No place suggested on the violin",
       "heard": "You’re playing {note}",
       "hint": "Tap a note to find it on the fingerboard; tap between notes to choose bars for the loop."
-    }
+    },
+    "read": "Read it",
+    "readHint": "Name the notes of this piece in order in Reading, from the looped bar"
   },
   "Volume": {
     "title": "Master volume",
@@ -388,7 +390,9 @@
       "done": "You read the whole piece!",
       "doneHint": "Every note, in order, from the first bar to the last.",
       "again": "Read it again"
-    }
+    },
+    "practising": "You’re practising",
+    "toDeck": "Added to your single-note cards to review"
   },
   "Tools": {
     "title": "Tools",

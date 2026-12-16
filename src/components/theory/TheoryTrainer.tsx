@@ -21,7 +21,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import type { TimeMapEntry } from "verovio";
 import { findCatalogEntry } from "@/data/catalog";
-import { findNoteByMidi } from "@/data/violinNotes";
+import { VIOLIN_NOTES, findNoteByMidi } from "@/data/violinNotes";
 import { useNotation } from "@/contexts/NotationContext";
 import { usePractice } from "@/hooks/usePractice";
 import { stringToNotation, toNotation } from "@/lib/notation";
@@ -95,6 +95,12 @@ function guessMidi(step: Letter, alter: number, near: number) {
   return Math.round((near - pc) / 12) * 12 + pc;
 }
 
+/** The single-note card for a note of a piece: the same spelling when the deck has it, else the same pitch. */
+function deckCardFor(n: QuizNote): string | null {
+  const name = `${n.step}${n.alter === 1 ? "#" : n.alter === -1 ? "b" : ""}${n.octave}`;
+  return (VIOLIN_NOTES.find((v) => v.name === name) ?? findNoteByMidi(n.midi))?.id ?? null;
+}
+
 const accSymbol = (alter: number) => (alter === 1 ? "♯" : alter === -1 ? "♭" : "");
 
 interface Settings {
@@ -151,7 +157,17 @@ const segment = (on: boolean) =>
     on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
   );
 
-export function TheoryTrainer({ pieces }: { pieces: TheoryPiece[] }) {
+export function TheoryTrainer({
+  pieces,
+  practising = [],
+  start = null,
+}: {
+  pieces: TheoryPiece[];
+  /** Pieces practised lately, most recent first: offered first, and the default with no choice saved. */
+  practising?: string[];
+  /** Opened from a score: read that piece in order from this bar (index in document order). */
+  start?: { pieceId: string; bar: number } | null;
+}) {
   const t = useTranslations("Theory");
   const locale = useLocale() as Locale;
   const { notation } = useNotation();
@@ -180,13 +196,23 @@ export function TheoryTrainer({ pieces }: { pieces: TheoryPiece[] }) {
   const excerptRef = useRef<string | null>(null);
 
   // Restore the last piece and mode (browser-only, so after mount).
+  // A score sent here a bar to start from; it is applied once that piece has loaded.
+  const pendingBar = useRef<{ pieceId: string; bar: number } | null>(null);
   useEffect(() => {
-    const saved = loadSettings(pieces[0]?.id ?? "");
-    if (!pieces.some((p) => p.id === saved.pieceId)) saved.pieceId = pieces[0]?.id ?? "";
+    const fallback = practising.find((id) => pieces.some((p) => p.id === id)) ?? pieces[0]?.id ?? "";
+    const saved = loadSettings(fallback);
+    if (!pieces.some((p) => p.id === saved.pieceId)) saved.pieceId = fallback;
+    if (start && pieces.some((p) => p.id === start.pieceId)) {
+      saved.pieceId = start.pieceId;
+      saved.walk = true;
+      pendingBar.current = start;
+    }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration from localStorage
     setSettings(saved);
     setWalk(loadWalk());
-  }, [pieces]);
+    // Hydrate once per visit: later changes come from the reader, not from the props.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const setWalkPos = useCallback(
     (pos: number) =>
@@ -216,7 +242,19 @@ export function TheoryTrainer({ pieces }: { pieces: TheoryPiece[] }) {
       (raw) => {
         if (cancelled) return;
         const xml = stampIds(raw);
-        setLoaded({ id: settings.pieceId, xml, facts: analyzeScore(xml) });
+        const facts = analyzeScore(xml);
+        // Opened from a score: start reading at its bar, the first note on or after it.
+        const pending = pendingBar.current;
+        if (pending?.pieceId === settings.pieceId) {
+          pendingBar.current = null;
+          const index = facts.notes.findIndex((n) => n.measure >= pending.bar);
+          setWalk((prev) => {
+            const next = { ...prev, [pending.pieceId]: index === -1 ? 0 : index };
+            saveWalk(next);
+            return next;
+          });
+        }
+        setLoaded({ id: settings.pieceId, xml, facts });
       },
       () => !cancelled && setFailed(settings.pieceId)
     );
@@ -334,6 +372,9 @@ export function TheoryTrainer({ pieces }: { pieces: TheoryPiece[] }) {
       const answer: Answer = { step, alter: settings.withAccidentals ? accidental : note.alter };
       const next = [...answers, answer];
       setAnswers(next);
+      // A note misread in a piece goes back to the single-note cards, due right away.
+      const card = !isCorrect(note, answer, settings.withAccidentals) && deckCardFor(note);
+      if (card) void fetch("/api/flashcards", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lapse: card }) }).catch(() => {});
       setAccidental(0);
       setPreview(null);
       void playNote(note.midi, 0.7).catch(() => {});
@@ -437,6 +478,7 @@ export function TheoryTrainer({ pieces }: { pieces: TheoryPiece[] }) {
   }
   if (sounding != null) dots.push({ key: "sounding", midi: sounding, label: "", tone: "playing" });
 
+  const recent = practising.flatMap((id) => pieces.find((p) => p.id === id) ?? []).slice(0, 3);
   const accuracy = stats.total ? Math.round((stats.right / stats.total) * 100) : null;
   const statItems = [
     { label: t("stats.accuracy"), value: accuracy == null ? "—" : `${accuracy} %` },
@@ -673,6 +715,11 @@ export function TheoryTrainer({ pieces }: { pieces: TheoryPiece[] }) {
                       </p>
                       {reason && <p className="text-sm text-muted-foreground">{reason}</p>}
                       <p className="text-xs text-muted-foreground">{where(n)}</p>
+                      {!ok && deckCardFor(n) && (
+                        <Link href="/flashcards" className="self-start text-xs text-annotation hover:underline">
+                          {t("toDeck")}
+                        </Link>
+                      )}
                     </div>
                   </li>
                 );
@@ -704,6 +751,28 @@ export function TheoryTrainer({ pieces }: { pieces: TheoryPiece[] }) {
 
       <aside aria-label={t("settings")} className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-1">
         <Panel title={<PanelTitle icon={Music}>{t("piece")}</PanelTitle>}>
+          {recent.length > 0 && (
+            <section aria-label={t("practising")} className="flex flex-col gap-1.5">
+              <h3 className="text-[11px] tracking-wide text-muted-foreground uppercase">{t("practising")}</h3>
+              <ul className="flex flex-col gap-1">
+                {recent.map((p) => (
+                  <li key={p.id}>
+                    <button
+                      type="button"
+                      aria-pressed={settings.pieceId === p.id}
+                      onClick={() => update({ pieceId: p.id })}
+                      className={cn(
+                        "flex min-h-10 w-full items-center rounded-md border px-3 text-left text-sm transition-colors",
+                        settings.pieceId === p.id ? "border-annotation bg-annotation-soft text-annotation" : "hover:bg-accent"
+                      )}
+                    >
+                      <span className="truncate">{p.title}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <PiecePicker pieces={pieces} value={settings.pieceId} onChange={(id) => update({ pieceId: id })} />
 
           {facts && (

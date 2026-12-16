@@ -20,6 +20,7 @@ import type { MidiNoteEvent } from "@/lib/piano/midi";
 import type { TimeMapEntry } from "verovio";
 import type { AnnotationDoc, NoteMarks } from "@/lib/annotations/types";
 import { isRepertoire } from "@/lib/scores/composers";
+import { findCatalogEntry } from "@/data/catalog";
 import type { LibraryItem, OpenScore } from "@/lib/scores/library";
 import {
   addSuggestedFingerings,
@@ -438,6 +439,10 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
   const focusPlace = focusId ? placements.get(focusId) : undefined;
   const finderFocus: FinderNote | null = focusId && focusPlace ? { id: focusId, ...focusPlace } : null;
   const finderBarLabel = finderBar && layout ? tp("finder.bar", { n: layout.measureNumbers.get(finderBar) || String((measureIndex.get(finderBar) ?? 0) + 1) }) : null;
+  // Reading drill on this piece, from the looped bar (or the one on the fingerboard). Scales are no reading quiz.
+  const readable = !piano && !findCatalogEntry(score.id)?.kind;
+  const readFrom = (practice.loop && timeline?.measures[Math.min(practice.loop.from, practice.loop.to)]?.id) || finderBar;
+  const readHref = readable ? `/flashcards/pieces?piece=${encodeURIComponent(score.id)}&bar=${Number(readFrom?.replace("vs-m", "") ?? 0) || 0}` : undefined;
   const focusAnchor = finderShown && !practice.playing && focusId ? layout?.notes.get(focusId) : undefined;
 
   const popoverAnchor = popover && layout?.notes.get(popover.noteId);
@@ -921,6 +926,7 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
               keys={keys}
               finder={piano ? undefined : finderOpen}
               onFinder={piano ? undefined : setFinderOpen}
+              readHref={readHref}
             >
               <Takes key={score.id} scoreId={score.id} bpm={practice.bpm} />
             </PracticeControls>

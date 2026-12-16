@@ -45,6 +45,25 @@ export function sanitizeProgress(input: Record<string, unknown>): StoredProgress
   };
 }
 
+export const isNoteId = (id: unknown): id is string => typeof id === "string" && NOTE_ID.test(id);
+
+/**
+ * A note misread somewhere else (reading a piece): due again right away and a little harder from now on.
+ * It is not a card review, so the review counts stay as they were.
+ */
+export function lapseProgress(noteId: string, prev?: StoredProgress): StoredProgress {
+  return {
+    noteId,
+    repetitions: 0,
+    easeFactor: Math.max(1.3, (prev?.easeFactor ?? 2.5) - 0.2),
+    interval: 0,
+    nextReviewDate: new Date().toISOString(),
+    lastReviewDate: prev?.lastReviewDate ?? null,
+    totalReviews: prev?.totalReviews ?? 0,
+    correctReviews: prev?.correctReviews ?? 0,
+  };
+}
+
 export const flashcardProgress = {
   async list(): Promise<StoredProgress[]> {
     if (!process.env.MONGODB_URI) return Object.values(await readFileStore());
