@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:sandbox": "node scripts/dev-sandbox.mjs",
+    "sandbox:seed": "node scripts/sandbox-seed.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"

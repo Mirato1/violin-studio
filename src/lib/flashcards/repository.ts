@@ -4,6 +4,7 @@
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { dataDir } from "@/lib/storage";
 
 export interface StoredProgress {
   noteId: string;
@@ -17,7 +18,7 @@ export interface StoredProgress {
 }
 
 const USER_ID = "default-user";
-const FILE = path.join(process.cwd(), ".data", "flashcards.json");
+const FILE = dataDir("flashcards.json");
 const NOTE_ID = /^[A-G][#b]?\d(-[GDAE])?$/;
 
 async function readFileStore(): Promise<Record<string, StoredProgress>> {

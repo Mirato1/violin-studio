@@ -9,6 +9,7 @@ import { randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { dataDir } from "@/lib/storage";
 import { Readable } from "node:stream";
 import {
   extensionFor,
@@ -41,7 +42,7 @@ const newestFirst = (a: Take, b: Take) => b.createdAt.localeCompare(a.createdAt)
 
 // ── File system ─────────────────────────────────────────────────────────────
 
-const DATA_DIR = path.join(process.cwd(), ".data", "recordings");
+const DATA_DIR = dataDir("recordings");
 const metaPath = (id: string) => path.join(DATA_DIR, `${id}.json`);
 const audioPath = (take: Pick<Take, "id" | "mime">) => path.join(DATA_DIR, `${take.id}.${extensionFor(take.mime)}`);
 

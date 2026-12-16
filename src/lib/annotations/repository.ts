@@ -4,10 +4,11 @@
  */
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { dataDir } from "@/lib/storage";
 import { emptyAnnotations, sanitizeAnnotations, type AnnotationDoc } from "./types";
 
 const SAFE_SCORE_ID = /^[a-z0-9-]{3,80}$/;
-const DATA_DIR = path.join(process.cwd(), ".data", "annotations");
+const DATA_DIR = dataDir("annotations");
 
 interface AnnotationRepository {
   get(scoreId: string): Promise<AnnotationDoc>;

@@ -4,9 +4,10 @@
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { dataDir } from "@/lib/storage";
 import { applyChange, emptyJournal, sanitizeJournal, type JournalDoc } from "./types";
 
-const DATA_DIR = path.join(process.cwd(), ".data");
+const DATA_DIR = dataDir();
 const FILE = path.join(DATA_DIR, "journal.json");
 const KEY = "default";
 

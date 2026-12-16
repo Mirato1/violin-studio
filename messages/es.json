@@ -17,7 +17,9 @@
     "tools": "Herramientas",
     "piano": "Piano",
     "progress": "Progreso",
-    "start": "Inicio"
+    "start": "Inicio",
+    "sandbox": "Pruebas",
+    "sandboxHint": "Datos de prueba: nada de lo que hagas acá toca tus partituras, tarjetas ni diario reales"
   },
   "Library": {
     "title": "Biblioteca",

@@ -20,6 +20,19 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Sandbox: trying things out without touching real data
+
+```bash
+npm run sandbox:seed               # dry run: lists what would be copied
+npm run sandbox:seed -- --write    # copy the real data into the sandbox (add --recordings for the takes)
+npm run dev:sandbox                # the app on http://localhost:3001, reading and writing only the sandbox
+```
+
+The sandbox is a second database on the same MongoDB server (`<real>-sandbox`, or `SANDBOX_DB`), or
+`.data-sandbox/` when the app runs on local files. The seed script only reads the real database and refuses
+any target whose name does not end in `-sandbox`. The sandbox server builds into `.next-sandbox/`, so it can
+run beside `npm run dev`, and shows a "Sandbox" badge in the header.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

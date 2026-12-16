@@ -7,6 +7,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { dataDir } from "@/lib/storage";
 
 export interface ScoreSummary {
   id: string;
@@ -34,7 +35,7 @@ interface ScoreRepository {
 
 // ── File system ─────────────────────────────────────────────────────────────
 
-const DATA_DIR = path.join(process.cwd(), ".data", "scores");
+const DATA_DIR = dataDir("scores");
 const SAFE_ID = /^[a-z0-9-]{8,64}$/;
 
 const fileRepository: ScoreRepository = {

@@ -19,6 +19,12 @@ export async function SiteHeader() {
       <Link href="/" aria-label={t("home")} className="text-foreground">
         <Wordmark />
       </Link>
+      {/* `npm run dev:sandbox`: say so, so the sandbox is never mistaken for the real data. */}
+      {process.env.NEXT_PUBLIC_SANDBOX === "1" && (
+        <span title={t("sandboxHint")} className="-ml-3 rounded-full border border-warn px-2.5 py-0.5 font-mono text-[11px] tracking-wide text-warn uppercase">
+          {t("sandbox")}
+        </span>
+      )}
 
       <nav aria-label={t("nav")} className="flex flex-wrap items-center">
         <NavLink href="/">

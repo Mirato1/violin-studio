@@ -42,3 +42,7 @@ next-env.d.ts
 
 # local score storage (used when MONGODB_URI is not set)
 /.data/
+
+# sandbox (npm run dev:sandbox): its own data and build output
+/.data-sandbox/
+/.next-sandbox/

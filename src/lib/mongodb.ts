@@ -27,13 +27,19 @@ const srvLookupRefused = (error: unknown) => {
   return e?.syscall === "querySrv" && (e.code === "ECONNREFUSED" || e.code === "ETIMEOUT" || e.code === "ESERVFAIL");
 };
 
+/**
+ * `MONGODB_DB` picks another database on the same server, overriding the one in the URI:
+ * the sandbox (`npm run dev:sandbox`) uses it so trying things out never writes to the real data.
+ */
+const options = process.env.MONGODB_DB ? { dbName: process.env.MONGODB_DB } : undefined;
+
 async function connect(): Promise<typeof mongoose> {
   try {
-    return await mongoose.connect(MONGODB_URI);
+    return await mongoose.connect(MONGODB_URI, options);
   } catch (error) {
     if (!srvLookupRefused(error)) throw error;
     dns.setServers(FALLBACK_DNS);
-    return mongoose.connect(MONGODB_URI);
+    return mongoose.connect(MONGODB_URI, options);
   }
 }
 

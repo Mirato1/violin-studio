@@ -17,7 +17,9 @@
     "tools": "Tools",
     "piano": "Piano",
     "progress": "Progress",
-    "start": "Home"
+    "start": "Home",
+    "sandbox": "Sandbox",
+    "sandboxHint": "Test data: nothing done here touches your real scores, cards or journal"
   },
   "Library": {
     "title": "Library",
