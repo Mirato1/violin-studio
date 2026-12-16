@@ -93,32 +93,22 @@
   },
   "Flashcards": {
     "title": "Lectura a primera vista",
-    "description": "Leé la nota y decí cuál es, o tocala en el violín. Las que te cuestan vuelven más seguido.",
+    "description": "Leé la nota y decí cuál es, o tocala en el violín. Violin Studio corrige y mide cuánto tardás; las que te cuestan vuelven antes.",
     "card": "Tarjeta",
     "prompt": "¿Qué nota es?",
     "loading": "Preparando la tarjeta…",
-    "reveal": "Mostrar respuesta",
-    "space": "Espacio",
-    "howWell": "¿Qué tan bien la sabías?",
-    "autoGrade": "Calificada según cómo la tocaste; podés cambiarla.",
-    "grade": {
-      "again": "Otra vez",
-      "hard": "Difícil",
-      "good": "Bien",
-      "easy": "Fácil"
-    },
     "onString": "Cuerda {string}",
     "open": "al aire",
     "finger": "dedo {n}",
     "position": "{position, selectordinal, other {#.ª pos.}}",
     "playIt": "Tocala en el violín y sostenela.",
     "heardWrong": "Eso fue {note}. Probá de nuevo.",
-    "heardCorrect": "¡Bien! {cents} ¢",
+    "heardCorrect": "Correcto, {cents} ¢ · {time}",
     "giveUp": "No sé, mostrame",
     "modeLabel": "Cómo responder",
     "mode": {
-      "reveal": "Mostrar respuesta",
-      "play": "Responder tocando"
+      "name": "Nombrarla",
+      "play": "Tocarla"
     },
     "micError": {
       "unsupported": "El micrófono necesita HTTPS (o localhost) y un navegador compatible.",
@@ -139,12 +129,41 @@
       "3": "Hasta 3.ª posición",
       "5": "Hasta 5.ª posición"
     },
-    "shortcuts": "Atajos: Espacio muestra la respuesta; 1–4 califican.",
-    "answer": "Respuesta",
+    "shortcuts": "Atajos: 1–7 (o A–G con nombres ABC) responden; «-», «0» y «+» eligen ♭, ♮ y ♯; Enter pasa a la siguiente.",
     "deck": "Mazo",
     "progress": "Progreso",
-    "hidden": "Pensá qué nota es y dónde se toca; después mostrá la respuesta.",
-    "offline": "No se pudo cargar tu progreso guardado: esta sesión empieza de cero y puede que no se guarde."
+    "offline": "No se pudo cargar tu progreso guardado: esta sesión empieza de cero y puede que no se guarde.",
+    "namePrompt": "Si tiene alteración, elegila primero; después la nota.",
+    "answerPad": "Nombre de la nota",
+    "accidentalLabel": "Alteración",
+    "accName": {
+      "sharp": "sostenido",
+      "flat": "bemol",
+      "natural": "becuadro"
+    },
+    "correct": "Correcto · {time}",
+    "wrong": "Respondiste {answer}",
+    "skipped": "Acá está: va a volver antes.",
+    "seconds": "{n} s",
+    "next": "Siguiente",
+    "autoNext": "Pasa sola en un momento…",
+    "listen": "Escuchar",
+    "session": {
+      "title": "Esta sesión",
+      "accuracy": "Aciertos",
+      "streak": "Racha",
+      "best": "Mejor racha",
+      "time": "Tiempo medio"
+    },
+    "tabs": {
+      "label": "Ejercicios de lectura",
+      "notes": "Notas sueltas",
+      "pieces": "Leer obras"
+    },
+    "pieces": {
+      "title": "Lectura a primera vista",
+      "description": "Nombrá las notas de obras reales: de a una, de a cuatro o la obra entera en orden. Cada respuesta explica de dónde sale el sostenido o el bemol."
+    }
   },
   "Reference": {
     "title": "Diapasón",
@@ -299,7 +318,8 @@
     "modeLabel": "Tipo de pregunta",
     "mode": {
       "single": "Una nota",
-      "sequence": "Secuencia de {n}"
+      "sequence": "Secuencia de {n}",
+      "walk": "Obra entera"
     },
     "accidentals": "Con alteraciones",
     "accidentalLabel": "Alteración",
@@ -361,7 +381,14 @@
     "changePiece": "Cambiar de obra",
     "choosePieceHint": "Los temas famosos son cortos y buenos para empezar; las obras del catálogo y las tuyas tienen más variedad.",
     "fingerboardTitle": "Diapasón",
-    "session": "Esta sesión"
+    "session": "Esta sesión",
+    "walk": {
+      "progress": "Compás {bar} de {total}",
+      "restart": "Empezar de nuevo",
+      "done": "¡Leíste la obra entera!",
+      "doneHint": "Cada nota, en orden, del primer compás al último.",
+      "again": "Leerla otra vez"
+    }
   },
   "Tools": {
     "title": "Herramientas",
@@ -1117,11 +1144,11 @@
       },
       "flashcards": {
         "title": "Lectura",
-        "what": "Tarjetas con repaso espaciado"
+        "what": "Notas sueltas, con repaso espaciado"
       },
       "names": {
-        "title": "Nombrar notas",
-        "what": "Sobre partituras reales"
+        "title": "Leer obras",
+        "what": "Nombrá notas de partituras reales"
       },
       "fingers": {
         "title": "Del papel al dedo",

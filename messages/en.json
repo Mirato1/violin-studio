@@ -93,32 +93,22 @@
   },
   "Flashcards": {
     "title": "Sight reading",
-    "description": "Read the note and name it, or play it on the violin. The ones you struggle with come back more often.",
+    "description": "Read the note and name it, or play it on the violin. Violin Studio checks your answer and times it; the notes you find hard come back sooner.",
     "card": "Card",
     "prompt": "Which note is this?",
     "loading": "Preparing the card…",
-    "reveal": "Show answer",
-    "space": "Space",
-    "howWell": "How well did you know it?",
-    "autoGrade": "Graded from how you played it; you can change it.",
-    "grade": {
-      "again": "Again",
-      "hard": "Hard",
-      "good": "Good",
-      "easy": "Easy"
-    },
     "onString": "{string} string",
     "open": "open",
     "finger": "finger {n}",
     "position": "{position, selectordinal, one {#st pos.} two {#nd pos.} few {#rd pos.} other {#th pos.}}",
     "playIt": "Play it on the violin and hold it.",
     "heardWrong": "That was {note}. Try again.",
-    "heardCorrect": "Nice! {cents} ¢",
+    "heardCorrect": "Right, {cents} ¢ · {time}",
     "giveUp": "I don’t know, show me",
     "modeLabel": "How to answer",
     "mode": {
-      "reveal": "Show answer",
-      "play": "Answer by playing"
+      "name": "Name it",
+      "play": "Play it"
     },
     "micError": {
       "unsupported": "The microphone needs HTTPS (or localhost) and a supported browser.",
@@ -139,12 +129,41 @@
       "3": "Up to 3rd position",
       "5": "Up to 5th position"
     },
-    "shortcuts": "Shortcuts: Space shows the answer; 1–4 grade it.",
-    "answer": "Answer",
+    "shortcuts": "Shortcuts: 1–7 (or A–G with ABC names) answer; “-”, “0” and “+” pick ♭, ♮ and ♯; Enter goes to the next card.",
     "deck": "Deck",
     "progress": "Progress",
-    "hidden": "Think of the note and where it’s played, then show the answer.",
-    "offline": "Your saved progress couldn’t be loaded: this session starts from scratch and may not be saved."
+    "offline": "Your saved progress couldn’t be loaded: this session starts from scratch and may not be saved.",
+    "namePrompt": "Pick the accidental if it has one, then the note.",
+    "answerPad": "Note name",
+    "accidentalLabel": "Accidental",
+    "accName": {
+      "sharp": "sharp",
+      "flat": "flat",
+      "natural": "natural"
+    },
+    "correct": "Right · {time}",
+    "wrong": "You answered {answer}",
+    "skipped": "Here it is: it will come back sooner.",
+    "seconds": "{n} s",
+    "next": "Next",
+    "autoNext": "Moving on by itself…",
+    "listen": "Listen",
+    "session": {
+      "title": "This session",
+      "accuracy": "Right",
+      "streak": "Streak",
+      "best": "Best streak",
+      "time": "Average time"
+    },
+    "tabs": {
+      "label": "Reading drills",
+      "notes": "Single notes",
+      "pieces": "Read pieces"
+    },
+    "pieces": {
+      "title": "Sight reading",
+      "description": "Name the notes of real pieces, one, four at a time, or the whole piece in order. Each answer explains where a sharp or flat comes from."
+    }
   },
   "Reference": {
     "title": "Fingerboard",
@@ -299,7 +318,8 @@
     "modeLabel": "Question type",
     "mode": {
       "single": "One note",
-      "sequence": "Run of {n}"
+      "sequence": "Run of {n}",
+      "walk": "Whole piece"
     },
     "accidentals": "With accidentals",
     "accidentalLabel": "Accidental",
@@ -361,7 +381,14 @@
     "changePiece": "Change piece",
     "choosePieceHint": "Famous themes are short and a good start; catalog works and your own scores have more variety.",
     "fingerboardTitle": "Fingerboard",
-    "session": "This session"
+    "session": "This session",
+    "walk": {
+      "progress": "Bar {bar} of {total}",
+      "restart": "Start over",
+      "done": "You read the whole piece!",
+      "doneHint": "Every note, in order, from the first bar to the last.",
+      "again": "Read it again"
+    }
   },
   "Tools": {
     "title": "Tools",
@@ -1117,11 +1144,11 @@
       },
       "flashcards": {
         "title": "Reading",
-        "what": "Cards with spaced repetition"
+        "what": "Single notes, spaced repetition"
       },
       "names": {
-        "title": "Name the notes",
-        "what": "Over real scores"
+        "title": "Read pieces",
+        "what": "Name the notes of real scores"
       },
       "fingers": {
         "title": "From page to finger",

@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, type ReactNode } from "react";
-import { Keyboard, Layers, LoaderCircle, TrendingUp, type LucideIcon } from "lucide-react";
+import { useCallback, useState, type ReactNode } from "react";
+import { Keyboard, Layers, LoaderCircle, Target, TrendingUp, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useFlashcards, type DeckFilter } from "@/hooks/useFlashcards";
 import { useNoteListener } from "@/hooks/useNoteListener";
@@ -11,7 +11,7 @@ import type { QualityGrade } from "@/types/flashcard";
 import type { ViolinString } from "@/types/violin";
 import { Panel } from "@/components/layout/Page";
 import { cn } from "@/lib/utils";
-import FlashcardCard from "./FlashcardCard";
+import FlashcardCard, { type CardOutcome } from "./FlashcardCard";
 
 const STRINGS: ViolinString[] = ["G", "D", "A", "E"];
 const POSITIONS: DeckFilter["maxPosition"][] = [1, 3, 5];
@@ -21,9 +21,38 @@ export default function FlashcardDeck() {
   const { notation } = useNotation();
   const { currentNote, loading, offline, grade, stats, filter, setFilter } = useFlashcards();
   const listener = useNoteListener(currentNote?.midiNumber ?? null);
-  const mode = listener.enabled ? "play" : "reveal";
+  const mode = listener.enabled ? "play" : "name";
 
-  const onGrade = useCallback((g: QualityGrade) => grade(g), [grade]);
+  const [cardCount, setCardCount] = useState(0);
+  const onNext = useCallback(
+    (g: QualityGrade) => {
+      setCardCount((c) => c + 1);
+      grade(g);
+    },
+    [grade]
+  );
+  // This sitting only: how many, how many right, the run of right answers and how quickly they came.
+  const [session, setSession] = useState({ answered: 0, right: 0, streak: 0, best: 0, rightMs: 0 });
+  const onAnswer = useCallback(
+    ({ correct, ms }: CardOutcome) =>
+      setSession((s) => {
+        const streak = correct ? s.streak + 1 : 0;
+        return {
+          answered: s.answered + 1,
+          right: s.right + (correct ? 1 : 0),
+          streak,
+          best: Math.max(s.best, streak),
+          rightMs: s.rightMs + (correct && ms != null ? ms : 0),
+        };
+      }),
+    []
+  );
+  const sessionItems = [
+    { label: t("session.accuracy"), value: session.answered ? `${Math.round((session.right / session.answered) * 100)} %` : "—" },
+    { label: t("session.streak"), value: session.streak },
+    { label: t("session.best"), value: session.best },
+    { label: t("session.time"), value: session.right ? t("seconds", { n: (session.rightMs / session.right / 1000).toFixed(1) }) : "—" },
+  ];
 
   const toggleString = (s: ViolinString) => {
     const strings = filter.strings.includes(s) ? filter.strings.filter((x) => x !== s) : [...filter.strings, s];
@@ -43,7 +72,7 @@ export default function FlashcardDeck() {
       <Panel className="gap-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div role="tablist" aria-label={t("modeLabel")} className="flex rounded-full border p-0.5">
-            {(["reveal", "play"] as const).map((m) => (
+            {(["name", "play"] as const).map((m) => (
               <button
                 key={m}
                 type="button"
@@ -72,11 +101,23 @@ export default function FlashcardDeck() {
             {t("loading")}
           </div>
         ) : (
-          <FlashcardCard key={currentNote.id} note={currentNote} mode={mode} listen={listener.result} onGrade={onGrade} />
+          // Keyed by a counter too, so the same note coming back still starts a fresh card.
+          <FlashcardCard key={`${currentNote.id}-${cardCount}`} note={currentNote} mode={mode} listen={listener.result} onAnswer={onAnswer} onNext={onNext} />
         )}
       </Panel>
 
       <aside aria-label={t("settings")} className="flex min-w-0 flex-col gap-4">
+        <Panel title={<PanelTitle icon={Target}>{t("session.title")}</PanelTitle>}>
+          <dl className="grid grid-cols-2 gap-x-4 sm:grid-cols-4 lg:grid-cols-2">
+            {sessionItems.map((s, i) => (
+              <div key={s.label} className="flex flex-col gap-1 border-t pt-2.5 pb-2">
+                <dt className="text-xs text-muted-foreground">{s.label}</dt>
+                <dd className={cn("font-serif text-3xl leading-none", i === 0 && "text-section")}>{s.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Panel>
+
         <Panel title={<PanelTitle icon={TrendingUp}>{t("progress")}</PanelTitle>}>
           <dl className="grid grid-cols-2 gap-x-4 sm:grid-cols-4 lg:grid-cols-2">
             {statItems.map((s, i) => (

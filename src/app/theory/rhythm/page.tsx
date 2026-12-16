@@ -16,7 +16,7 @@ export default async function RhythmPage() {
   return (
     <PageShell section="theory">
       <PageHeader title={t("title")} description={t("description")}>
-        <TheoryTabs label={tabs("tabs.label")} names={tabs("tabs.names")} fingers={tabs("tabs.fingers")} rhythm={tabs("tabs.rhythm")} />
+        <TheoryTabs label={tabs("tabs.label")} fingers={tabs("tabs.fingers")} rhythm={tabs("tabs.rhythm")} />
       </PageHeader>
       <RhythmLessons />
     </PageShell>

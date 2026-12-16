@@ -10,7 +10,7 @@ import type { Locale } from "@/i18n/config";
 const INDEX: { href: string; section: Section; key: string }[] = [
   { href: "/library", section: "library", key: "library" },
   { href: "/flashcards", section: "reading", key: "flashcards" },
-  { href: "/theory", section: "theory", key: "names" },
+  { href: "/flashcards/pieces", section: "reading", key: "names" },
   { href: "/theory/fingers", section: "theory", key: "fingers" },
   { href: "/theory/rhythm", section: "theory", key: "rhythm" },
   { href: "/reference", section: "reference", key: "reference" },

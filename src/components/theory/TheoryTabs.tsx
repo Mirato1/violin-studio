@@ -5,16 +5,14 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
-/** Switch between the reading drills under /theory. Sits in the controls slot of a `PageHeader`. */
+/** Switch between the theory drills under /theory (naming notes in pieces lives under Reading). Sits in the controls slot of a `PageHeader`. */
 export function TheoryTabs({
   label,
-  names,
   fingers,
   rhythm,
   signs,
 }: {
   label: string;
-  names: string;
   fingers: string;
   rhythm: string;
   /** Defaults to the `Signs.tab` message, so pages need not pass it. */
@@ -23,7 +21,6 @@ export function TheoryTabs({
   const pathname = usePathname();
   const t = useTranslations("Signs");
   const tabs = [
-    { href: "/theory", text: names },
     { href: "/theory/fingers", text: fingers },
     { href: "/theory/rhythm", text: rhythm },
     { href: "/theory/signs", text: signs ?? t("tab") },

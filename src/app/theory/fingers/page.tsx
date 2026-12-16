@@ -15,7 +15,7 @@ export default async function FingersPage() {
   return (
     <PageShell section="theory">
       <PageHeader title={t("title")} description={t("lead")}>
-        <TheoryTabs label={t("tabs.label")} names={t("tabs.names")} fingers={t("tabs.fingers")} rhythm={t("tabs.rhythm")} />
+        <TheoryTabs label={t("tabs.label")} fingers={t("tabs.fingers")} rhythm={t("tabs.rhythm")} />
       </PageHeader>
       <FingerTrainer />
     </PageShell>

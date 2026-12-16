@@ -225,6 +225,36 @@ export function pickQuestion(
   return { notes: chosen, from, to };
 }
 
+/** Most notes asked at once when reading a piece from start to end. */
+const WALK_MAX = 8;
+/** A stretch stops at the first barline once it holds this many notes. */
+const WALK_MIN = 4;
+
+/**
+ * The next stretch when reading a whole piece in order, starting at note `start`: whole bars,
+ * at least four notes when the bars are sparse, never more than eight or than two bars.
+ * Null once every note has been read.
+ */
+export function walkQuestion(facts: ScoreFacts, start: number): Question | null {
+  const { notes } = facts;
+  if (start < 0 || start >= notes.length) return null;
+  const first = notes[start];
+  let end = start;
+  while (end < notes.length && end - start < WALK_MAX) {
+    const n = notes[end];
+    if (n.measure !== notes[end - 1]?.measure && end > start && (end - start >= WALK_MIN || n.measure - first.measure >= 2)) break;
+    end++;
+  }
+  const chosen = notes.slice(start, end);
+
+  const last = facts.measureCount - 1;
+  let from = Math.max(0, chosen[0].measure - 1);
+  let to = Math.max(chosen[chosen.length - 1].measure, from + WINDOW - 1);
+  to = Math.min(to, last);
+  from = Math.max(0, Math.min(from, to - WINDOW + 1));
+  return { notes: chosen, from, to };
+}
+
 export interface Answer {
   step: Letter;
   alter: Alter;

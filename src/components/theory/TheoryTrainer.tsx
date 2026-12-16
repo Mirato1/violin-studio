@@ -36,6 +36,7 @@ import {
   excerptMeasures,
   isCorrect,
   pickQuestion,
+  walkQuestion,
   type Alter,
   type Answer,
   type Letter,
@@ -100,15 +101,34 @@ interface Settings {
   pieceId: string;
   length: 1 | typeof SEQUENCE_LENGTH;
   withAccidentals: boolean;
+  /** Read the whole piece in order, bar by bar, instead of random stretches. */
+  walk: boolean;
 }
 
 function loadSettings(fallbackId: string): Settings {
-  const defaults: Settings = { pieceId: fallbackId, length: 1, withAccidentals: true };
+  const defaults: Settings = { pieceId: fallbackId, length: 1, withAccidentals: true, walk: false };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     return raw ? { ...defaults, ...JSON.parse(raw) } : defaults;
   } catch {
     return defaults;
+  }
+}
+
+/** How far each piece has been read in order: the index of the next note, by piece id. */
+const WALK_KEY = "violin-studio-reading-walk";
+function loadWalk(): Record<string, number> {
+  try {
+    return JSON.parse(localStorage.getItem(WALK_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+function saveWalk(walk: Record<string, number>) {
+  try {
+    localStorage.setItem(WALK_KEY, JSON.stringify(walk));
+  } catch {
+    // Storage blocked: the place in the piece just won't be remembered.
   }
 }
 
@@ -136,7 +156,9 @@ export function TheoryTrainer({ pieces }: { pieces: TheoryPiece[] }) {
   const locale = useLocale() as Locale;
   const { notation } = useNotation();
 
-  const [settings, setSettings] = useState<Settings>(() => ({ pieceId: pieces[0]?.id ?? "", length: 1, withAccidentals: true }));
+  const [settings, setSettings] = useState<Settings>(() => ({ pieceId: pieces[0]?.id ?? "", length: 1, withAccidentals: true, walk: false }));
+  const [walk, setWalk] = useState<Record<string, number>>({});
+  const walkPos = walk[settings.pieceId] ?? 0;
   const [loaded, setLoaded] = useState<{ id: string; xml: string; facts: ScoreFacts } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [question, setQuestion] = useState<Question | null>(null);
@@ -163,7 +185,18 @@ export function TheoryTrainer({ pieces }: { pieces: TheoryPiece[] }) {
     if (!pieces.some((p) => p.id === saved.pieceId)) saved.pieceId = pieces[0]?.id ?? "";
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration from localStorage
     setSettings(saved);
+    setWalk(loadWalk());
   }, [pieces]);
+
+  const setWalkPos = useCallback(
+    (pos: number) =>
+      setWalk((prev) => {
+        const next = { ...prev, [settings.pieceId]: pos };
+        saveWalk(next);
+        return next;
+      }),
+    [settings.pieceId]
+  );
 
   const update = (patch: Partial<Settings>) =>
     setSettings((prev) => {
@@ -227,15 +260,27 @@ export function TheoryTrainer({ pieces }: { pieces: TheoryPiece[] }) {
     (avoid?: string) => {
       if (!current) return;
       stopPlayback();
-      setQuestion(pickQuestion(current.facts, settings.length, { preferAltered: settings.withAccidentals, avoid }));
+      setQuestion(
+        settings.walk
+          ? walkQuestion(current.facts, walkPos)
+          : pickQuestion(current.facts, settings.length, { preferAltered: settings.withAccidentals, avoid })
+      );
       setAnswers([]);
       setAccidental(0);
       setPreview(null);
       setLayout(null);
       setTimeline(null);
     },
-    [current, settings.length, settings.withAccidentals, stopPlayback]
+    [current, settings.length, settings.withAccidentals, settings.walk, walkPos, stopPlayback]
   );
+
+  // On to the next question: a fresh random one, or (reading in order) the stretch after this one.
+  // Moving the place in the piece changes `newQuestion`, which the effect below turns into the question.
+  const goNext = useCallback(() => {
+    if (!question) return;
+    if (settings.walk) setWalkPos(walkPos + question.notes.length);
+    else newQuestion(question.notes[0].id);
+  }, [question, settings.walk, setWalkPos, walkPos, newQuestion]);
 
   // A fresh question whenever the piece or the kind of question changes.
   useEffect(() => {
@@ -255,6 +300,7 @@ export function TheoryTrainer({ pieces }: { pieces: TheoryPiece[] }) {
     excerptRef.current = excerpt;
   }, [excerpt]);
 
+  const walkFinished = settings.walk && !!current && current.facts.notes.length > 0 && walkPos >= current.facts.notes.length;
   const cursor = answers.length;
   const done = !!question && cursor >= question.notes.length;
   const results = useMemo(
@@ -317,7 +363,7 @@ export function TheoryTrainer({ pieces }: { pieces: TheoryPiece[] }) {
       if (done) {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          newQuestion(question?.notes[0].id);
+          goNext();
         }
         return;
       }
@@ -331,7 +377,7 @@ export function TheoryTrainer({ pieces }: { pieces: TheoryPiece[] }) {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [done, newQuestion, question, submit, notation, settings.withAccidentals, togglePlayback]);
+  }, [done, goNext, submit, notation, settings.withAccidentals, togglePlayback]);
 
   const onRendered = (container: HTMLDivElement, timemap: TimeMapEntry[]) => {
     const smaller = smallerScale(container, scale);
@@ -409,13 +455,16 @@ export function TheoryTrainer({ pieces }: { pieces: TheoryPiece[] }) {
                 key={len}
                 type="button"
                 role="radio"
-                aria-checked={settings.length === len}
-                onClick={() => update({ length: len })}
-                className={segment(settings.length === len)}
+                aria-checked={!settings.walk && settings.length === len}
+                onClick={() => update({ length: len, walk: false })}
+                className={segment(!settings.walk && settings.length === len)}
               >
                 {len === 1 ? t("mode.single") : t("mode.sequence", { n: SEQUENCE_LENGTH })}
               </button>
             ))}
+            <button type="button" role="radio" aria-checked={settings.walk} onClick={() => update({ walk: true })} className={segment(settings.walk)}>
+              {t("mode.walk")}
+            </button>
           </div>
           <button
             type="button"
@@ -477,7 +526,7 @@ export function TheoryTrainer({ pieces }: { pieces: TheoryPiece[] }) {
             <div className="flex flex-wrap gap-2 motion-safe:animate-in motion-safe:duration-200 motion-safe:fade-in">
               <button
                 type="button"
-                onClick={() => newQuestion(question.notes[0].id)}
+                onClick={goNext}
                 className="flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm text-primary-foreground"
               >
                 {t("next")}
@@ -491,10 +540,40 @@ export function TheoryTrainer({ pieces }: { pieces: TheoryPiece[] }) {
           )}
         </div>
 
+        {settings.walk && current && current.facts.notes.length > 0 && (
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-xs whitespace-nowrap text-muted-foreground">
+              {walkFinished
+                ? t("walk.progress", { bar: current.facts.measureCount, total: current.facts.measureCount })
+                : t("walk.progress", { bar: (question?.notes[0].measure ?? 0) + 1, total: current.facts.measureCount })}
+            </span>
+            <div aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-section-soft">
+              <div
+                className="h-full rounded-full bg-section transition-[width] duration-300"
+                style={{ width: `${Math.round((Math.min(walkPos, current.facts.notes.length) / current.facts.notes.length) * 100)}%` }}
+              />
+            </div>
+            {walkPos > 0 && !walkFinished && (
+              <button type="button" onClick={() => setWalkPos(0)} className="min-h-10 px-2 text-xs text-muted-foreground hover:text-foreground hover:underline">
+                {t("walk.restart")}
+              </button>
+            )}
+          </div>
+        )}
+
         {failed === settings.pieceId ? (
           <p role="alert" className="py-16 text-center text-sm text-muted-foreground">
             {t("error")}
           </p>
+        ) : walkFinished ? (
+          <div className="flex min-h-56 flex-col items-center justify-center gap-3 text-center motion-safe:animate-in motion-safe:fade-in">
+            <Check className="size-8 text-section" aria-hidden="true" />
+            <p className="font-serif text-3xl leading-tight">{t("walk.done")}</p>
+            <p className="max-w-sm text-sm text-muted-foreground">{t("walk.doneHint")}</p>
+            <button type="button" onClick={() => setWalkPos(0)} className="mt-2 flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm text-primary-foreground">
+              {t("walk.again")}
+            </button>
+          </div>
         ) : !excerpt || !question ? (
           <div className="flex min-h-56 items-center justify-center gap-2 text-sm text-muted-foreground">
             <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
