@@ -1,7 +1,9 @@
 "use client";
 
-import { Volume2, X } from "lucide-react";
+import { useState } from "react";
+import { ChevronUp, Volume2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { QuizFingerboard, type FingerboardDot } from "@/components/theory/QuizFingerboard";
 import type { ViolinString } from "@/types/violin";
 import type { LivePitch } from "@/hooks/usePractice";
 import { OPEN_MIDI, POSITION_BASE, type PositionNumber } from "@/lib/positions";
@@ -52,7 +54,10 @@ export function NoteFinder({
   onFocus,
   onListen,
   onClose,
+  variant = "panel",
 }: {
+  /** "panel" for the side column on wide screens; "sheet" docked above the ledge on narrow ones. */
+  variant?: "panel" | "sheet";
   /** The notes of the bar being looked at, in playing order. */
   notes: FinderNote[];
   focus: FinderNote | null;
@@ -70,6 +75,12 @@ export function NoteFinder({
 }) {
   const t = useTranslations("Practice.finder");
   const tr = useTranslations("Reference");
+  /**
+   * The sheet starts open on a tablet (the fingerboard is what it is for) but folded on a phone,
+   * where the ledge already takes much of the screen and an open sheet would hide the score.
+   * It only appears after switching to practice, in the browser, so reading the width here is safe.
+   */
+  const [open, setOpen] = useState(() => typeof window === "undefined" || window.matchMedia("(min-width: 640px)").matches);
 
   const focusSpot = focus && spot(focus);
   const position = (focus?.finger ? focus.position : 1) as PositionNumber;
@@ -103,6 +114,106 @@ export function NoteFinder({
           .filter(Boolean)
           .join(" · ")
       : t("unplaced");
+
+  // The bar's notes as small two-line tiles, like columns of tablature: the note, then the finger that plays it.
+  const tiles = (
+    <ul className={cn("flex gap-1", variant === "sheet" ? "overflow-x-auto pb-1" : "flex-wrap")}>
+      {notes.map((n) => (
+        <li key={n.id} className="shrink-0">
+          <button
+            type="button"
+            aria-pressed={focus?.id === n.id}
+            onClick={() => onFocus(n.id)}
+            className={cn(
+              "flex min-h-11 min-w-10 flex-col items-center justify-center gap-0.5 rounded-md border px-1.5 py-1 transition-colors",
+              focus?.id === n.id ? "border-annotation bg-annotation-soft text-annotation" : "hover:bg-accent"
+            )}
+          >
+            <span className="text-[13px] leading-none whitespace-nowrap">{noteName(n.name)}</span>
+            <span className={cn("font-mono text-[10px] leading-none", focus?.id === n.id ? "text-annotation" : "text-muted-foreground")}>
+              {n.finger ?? "·"}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+
+  if (variant === "sheet") {
+    // Narrow screens: a sheet docked above the practice ledge, so the note stays in sight while the score scrolls.
+    // Folded it is one line; open, the bar's notes sit beside a horizontal fingerboard, which fits the width.
+    const boardDots: FingerboardDot[] = [];
+    for (const n of notes) {
+      if (!n.string || n.id === focus?.id || boardDots.some((d) => d.key === `${n.string}-${n.midi}`)) continue;
+      boardDots.push({ key: `${n.string}-${n.midi}`, midi: n.midi, string: n.string, label: n.finger == null ? "" : String(n.finger), tone: "solid" });
+    }
+    if (live && focus?.string) boardDots.push({ key: "live", midi: live.note, string: focus.string, label: "", tone: liveOff ? "shaky" : "playing" });
+    if (focus?.string) boardDots.push({ key: "focus", midi: focus.midi, string: focus.string, label: focus.finger == null ? "" : String(focus.finger), tone: "answer" });
+
+    return (
+      <section aria-label={t("title")} className="border-t bg-sheet px-3 py-1.5 sm:px-6">
+        <div className="flex min-h-11 items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-label={open ? t("fold") : t("unfold")}
+            title={open ? t("fold") : t("unfold")}
+            className="flex size-10 shrink-0 items-center justify-center rounded-full border text-muted-foreground hover:bg-accent hover:text-foreground"
+          >
+            <ChevronUp className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden="true" />
+          </button>
+          {focus ? (
+            <p aria-live="polite" className="flex min-w-0 items-baseline gap-2.5">
+              <span key={focus.id} className="font-serif text-3xl leading-none text-annotation">
+                {noteName(focus.name)}
+              </span>
+              <span className="truncate text-sm text-muted-foreground">{describe(focus)}</span>
+            </p>
+          ) : (
+            <p className="min-w-0 truncate text-sm text-muted-foreground">{t("emptyShort")}</p>
+          )}
+          {live && (
+            <span className={cn("hidden font-mono text-xs whitespace-nowrap sm:inline", liveOff ? "text-warn" : "text-annotation")}>
+              {t("heard", { note: midiName(live.note) })}
+            </span>
+          )}
+          <span className="ml-auto hidden font-mono text-xs whitespace-nowrap text-muted-foreground sm:inline">{barLabel}</span>
+          {focus && (
+            <button
+              type="button"
+              onClick={() => onListen(focus.midi)}
+              aria-label={tr("listen")}
+              title={tr("listen")}
+              className="flex size-10 shrink-0 items-center justify-center rounded-full border hover:bg-accent max-sm:ml-auto"
+            >
+              <Volume2 className="size-4" aria-hidden="true" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("close")}
+            title={t("close")}
+            className={cn("flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground", !focus && "max-sm:ml-auto")}
+          >
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+        {open && (
+          <div className="grid items-center gap-x-6 gap-y-2 pb-1.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              {notes.length > 0 && tiles}
+              <p className="text-xs leading-relaxed text-muted-foreground">{t("hint")}</p>
+            </div>
+            <div className="mx-auto w-full max-w-md">
+              <QuizFingerboard dots={boardDots} stringName={stringName} title={focus ? `${noteName(focus.name)}, ${describe(focus)}` : tr("fingerboard")} />
+            </div>
+          </div>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section aria-label={t("title")} className="flex flex-col gap-3 rounded-lg border bg-sheet p-4">
@@ -207,27 +318,7 @@ export function NoteFinder({
       {notes.length > 0 && (
         <div className="flex flex-col gap-1.5 border-t pt-3">
           <h3 className="text-xs text-muted-foreground">{t("notes")}</h3>
-          <ul className="flex flex-wrap gap-1">
-            {notes.map((n) => (
-              <li key={n.id}>
-                <button
-                  type="button"
-                  aria-pressed={focus?.id === n.id}
-                  onClick={() => onFocus(n.id)}
-                  // A small two-line tile, like a column of tablature: the note, then the finger that plays it.
-                  className={cn(
-                    "flex min-h-11 min-w-10 flex-col items-center justify-center gap-0.5 rounded-md border px-1.5 py-1 transition-colors",
-                    focus?.id === n.id ? "border-annotation bg-annotation-soft text-annotation" : "hover:bg-accent"
-                  )}
-                >
-                  <span className="text-[13px] leading-none whitespace-nowrap">{noteName(n.name)}</span>
-                  <span className={cn("font-mono text-[10px] leading-none", focus?.id === n.id ? "text-annotation" : "text-muted-foreground")}>
-                    {n.finger ?? "·"}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {tiles}
         </div>
       )}
 

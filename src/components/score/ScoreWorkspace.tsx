@@ -38,6 +38,7 @@ import {
 import { keyName } from "@/lib/score/keys";
 import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils";
+import type { ViolinString } from "@/types/violin";
 import { AnnotationTray, type Tool } from "./AnnotationTray";
 import { MidiThrough, soundMidiNote } from "./MidiThrough";
 import { PracticeControls, type Guide } from "./PracticeControls";
@@ -443,6 +444,18 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
   const readable = !piano && !findCatalogEntry(score.id)?.kind;
   const readFrom = (practice.loop && timeline?.measures[Math.min(practice.loop.from, practice.loop.to)]?.id) || finderBar;
   const readHref = readable ? `/flashcards/pieces?piece=${encodeURIComponent(score.id)}&bar=${Number(readFrom?.replace("vs-m", "") ?? 0) || 0}` : undefined;
+  const finderProps = {
+    notes: finderNotes,
+    focus: finderFocus,
+    barLabel: finderBarLabel,
+    live: practice.listening ? practice.live : null,
+    noteName: (name: string) => toNotationFull(name, notation),
+    midiName: (m: number) => toNotationFull(midiName(m), notation),
+    stringName: (s: ViolinString) => stringToNotation(s, notation),
+    onFocus: focusNote,
+    onListen: (m: number) => void playNote(m).catch(() => {}),
+    onClose: () => setFinderOpen(false),
+  };
   const focusAnchor = finderShown && !practice.playing && focusId ? layout?.notes.get(focusId) : undefined;
 
   const popoverAnchor = popover && layout?.notes.get(popover.noteId);
@@ -833,20 +846,12 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
           </div>
 
           {(marginOpen || finderShown) && (
-            <div className="flex min-w-0 flex-col gap-4 px-3 pb-8 sm:px-6 lg:overflow-y-auto lg:overscroll-contain lg:pt-3 lg:pl-0">
+            // Below lg the fingerboard is the sheet above the ledge: this column then only holds the margin notes.
+            <div className={cn("flex min-w-0 flex-col gap-4 px-3 pb-8 sm:px-6 lg:overflow-y-auto lg:overscroll-contain lg:pt-3 lg:pl-0", !marginOpen && "hidden lg:flex")}>
               {finderShown && (
-                <NoteFinder
-                  notes={finderNotes}
-                  focus={finderFocus}
-                  barLabel={finderBarLabel}
-                  live={practice.listening ? practice.live : null}
-                  noteName={(name) => toNotationFull(name, notation)}
-                  midiName={(m) => toNotationFull(midiName(m), notation)}
-                  stringName={(s) => stringToNotation(s, notation)}
-                  onFocus={focusNote}
-                  onListen={(m) => void playNote(m).catch(() => {})}
-                  onClose={() => setFinderOpen(false)}
-                />
+                <div className="hidden lg:block">
+                  <NoteFinder {...finderProps} />
+                </div>
               )}
               {marginOpen && (
                 <div id="margin-notes" className="min-w-0">
@@ -861,10 +866,17 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
           )}
         </div>
 
+        {/* The ledge, and on narrow screens the fingerboard sheet docked on top of it, stay at the bottom of the screen. */}
+        <div className="sticky bottom-0 z-10">
+        {finderShown && (
+          <div className="lg:hidden">
+            <NoteFinder {...finderProps} variant="sheet" />
+          </div>
+        )}
         <div
           role="region"
           aria-label={ta("tray")}
-          className="sticky bottom-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-1 border-t bg-tray px-2 py-1.5 sm:px-6"
+          className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t bg-tray px-2 py-1.5 sm:px-6"
         >
           <div role="tablist" aria-label={tp("modes")} className="flex rounded-full border p-0.5">
             {(["annotate", "practice"] as const).map((m) => (
@@ -931,6 +943,7 @@ export function ScoreWorkspace({ score, library }: { score: OpenScore; library: 
               <Takes key={score.id} scoreId={score.id} bpm={practice.bpm} />
             </PracticeControls>
           )}
+        </div>
         </div>
         <p className="sr-only" aria-live="polite">
           {mode === "annotate" ? ta(`hint.${tool}`) : tp("loopHint")}

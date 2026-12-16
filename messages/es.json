@@ -291,7 +291,10 @@
       "notes": "Notas de este compás",
       "unplaced": "Sin ubicación sugerida en el violín",
       "heard": "Estás tocando {note}",
-      "hint": "Tocá una nota para ubicarla en el diapasón; tocá entre las notas para elegir compases del bucle."
+      "hint": "Tocá una nota para ubicarla en el diapasón; tocá entre las notas para elegir compases del bucle.",
+      "fold": "Plegar el diapasón",
+      "unfold": "Mostrar el diapasón",
+      "emptyShort": "Tocá una nota de la partitura para ubicarla en el diapasón."
     },
     "read": "Leerla",
     "readHint": "Nombrá las notas de esta obra en orden en Lectura, desde el compás del bucle"
